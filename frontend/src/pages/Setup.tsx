@@ -69,7 +69,7 @@ function WizardStep({ step, index, required, onBack, onNext, onFinish }: {
   step: Step; index: number; required: boolean;
   onBack: () => void; onNext: () => void; onFinish: () => void;
 }) {
-  const { setting } = useApp();
+  const { setting, toast } = useApp();
   const form = useSettingsForm(step.keys);
   const last = index === STEPS.length - 1;
 
@@ -80,7 +80,10 @@ function WizardStep({ step, index, required, onBack, onNext, onFinish }: {
     if (last) { onFinish(); return; }
     const problems = step.check?.(form.values, k => setting(k).is_set);
     if (problems) { form.setErrors(problems); return; }
-    if (await form.save()) onNext();
+    const result = await form.save();
+    if (!result.ok) return;
+    if (result.notices.length) toast(result.notices.join(" "));
+    onNext();
   };
 
   return (

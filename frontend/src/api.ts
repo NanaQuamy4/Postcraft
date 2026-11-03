@@ -59,6 +59,13 @@ export interface TestResult {
 
 export type FieldErrors = Partial<Record<SettingKey, string>>;
 
+export interface SaveResponse {
+  saved: SettingKey[];
+  needs_setup: Status["needs_setup"];
+  /** Things the server did on save worth telling the user (e.g. swapped a Facebook token). */
+  notices: string[];
+}
+
 export class ApiError extends Error {
   status: number;
   data: unknown;
@@ -89,6 +96,6 @@ export const api = {
   status: () => request<Status>("/status"),
   settings: () => request<SettingsResponse>("/settings"),
   save: (values: Partial<Record<SettingKey, string>>, clear: SettingKey[] = []) =>
-    request<{ saved: SettingKey[]; needs_setup: Status["needs_setup"] }>("/settings", "PUT", { values, clear }),
+    request<SaveResponse>("/settings", "PUT", { values, clear }),
   test: (key: SettingKey, value?: string) => request<TestResult>(`/test/${key}`, "POST", { value: value ?? null }),
 };

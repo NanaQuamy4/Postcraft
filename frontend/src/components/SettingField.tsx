@@ -117,22 +117,22 @@ export function useSettingsForm(keys: SettingKey[]) {
     return out;
   };
 
-  /** Saves changed values. Returns true on success (or when nothing changed). */
-  const save = async (): Promise<boolean> => {
+  /** Saves changed values. ok is true on success (or when nothing changed). */
+  const save = async (): Promise<{ ok: boolean; notices: string[] }> => {
     const toSave = changed();
-    if (!Object.keys(toSave).length) return true;
+    if (!Object.keys(toSave).length) return { ok: true, notices: [] };
     setErrors({});
     setSaving(true);
     try {
-      await api.save(toSave);
+      const res = await api.save(toSave);
       await reload();
       // Clear typed secrets now that they're saved
       setValues(v => Object.fromEntries(keys.map(k => [k, setting(k).secret ? "" : v[k]])) as Record<SettingKey, string>);
-      return true;
+      return { ok: true, notices: res.notices ?? [] };
     } catch (e) {
       if (e instanceof ApiError && e.fieldErrors) setErrors(e.fieldErrors);
       else toast("Couldn't save. Is Postcraft still running?", true);
-      return false;
+      return { ok: false, notices: [] };
     } finally {
       setSaving(false);
     }

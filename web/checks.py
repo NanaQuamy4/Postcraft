@@ -68,10 +68,17 @@ def test_facebook(token: str) -> dict:
         return _http_error("Facebook", r)
     data = r.json()
     page_id = settings.get("FACEBOOK_PAGE_ID")
-    if page_id and data.get("id") != page_id:
-        return _result(False, f"Token works, but it belongs to “{data.get('name')}”, not the Page ID you entered. "
-                              "Use a Page token, not a personal one.")
-    return _result(True, f"Connected to the Facebook Page “{data.get('name')}”.")
+    if not page_id or data.get("id") == page_id:
+        return _result(True, f"Connected to “{data.get('name')}”.")
+
+    # A personal token is fine if this person manages the Page: saving swaps it for the Page token
+    page = requests.get(f"{META_API}/{page_id}", params={"fields": "name,access_token", "access_token": token},
+                        timeout=TIMEOUT).json()
+    if page.get("access_token"):
+        return _result(True, f"Works. This is {data.get('name')}'s personal token. When you save it, Postcraft "
+                             f"swaps it for the “{page.get('name')}” Page token, which doesn't expire.")
+    return _result(False, f"This token belongs to {data.get('name')}, who can't post to the Page ID you entered. "
+                          "Check the Page ID, or use a token from an account that manages the Page.")
 
 
 def test_telegram(token: str) -> dict:

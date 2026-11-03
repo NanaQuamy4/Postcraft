@@ -1,5 +1,5 @@
 # ============================================================
-#  DESIGN AGENT — Meta Poster (Facebook + Instagram)
+#  POSTCRAFT — Meta Poster (Facebook + Instagram)
 #  Secured: no hardcoded secrets, input sanitisation,
 #  rate limiting, response validation, safe file handling
 # ============================================================
@@ -40,6 +40,29 @@ def get_creds() -> dict:
 # ─────────────────────────────────────────────────────────────
 #  TOKEN MANAGEMENT
 # ─────────────────────────────────────────────────────────────
+
+def _exchange_long_lived(short_token: str) -> str | None:
+    """Swap a short-lived token for a long-lived one. Returns None on failure."""
+    creds = get_creds()
+    if not creds["app_id"] or not creds["app_secret"]:
+        return None
+    try:
+        r = requests.get(
+            f"{META_API}/oauth/access_token",
+            params={
+                "grant_type":        "fb_exchange_token",
+                "client_id":         creds["app_id"],
+                "client_secret":     creds["app_secret"],
+                "fb_exchange_token": short_token,
+            },
+            timeout=REQUESTS_TIMEOUT
+        )
+        r.raise_for_status()
+        return r.json().get("access_token")
+    except Exception as e:
+        logger.warning("Token exchange error: %s", e)
+        return None
+
 
 def refresh_long_lived_token(short_token: str) -> str:
     """Convert a short-lived token to a 60-day long-lived token."""
@@ -87,10 +110,74 @@ def check_token_health(page_token: str, app_id: str, app_secret: str) -> dict:
             "valid":      data.get("is_valid", False),
             # expires_at == 0 means the token never expires (e.g. a System User token)
             "expires_at": data.get("expires_at", 0),
+            "type":       data.get("type"),  # "USER" (a person) or "PAGE"
         }
     except Exception as e:
         logger.warning("Token health check error: %s", e)
-        return {"valid": False, "expires_at": None}
+        return {"valid": False, "expires_at": None, "type": None}
+
+
+def to_page_token(token: str) -> tuple[str | None, str]:
+    """
+    Turn whatever token the user pasted into a Page token and save it.
+
+    Posting to a Page needs the Page's own token. People usually copy their
+    personal (user) token from Graph API Explorer instead. A Page token
+    fetched with a long-lived user token never expires, so:
+      short-lived user token → long-lived user token → Page token.
+
+    Returns (page_token or None, message for the user).
+    """
+    creds = get_creds()
+    have_app = bool(creds["app_id"] and creds["app_secret"])
+    info = check_token_health(token, creds["app_id"], creds["app_secret"]) if have_app else {}
+
+    if have_app and not info.get("valid"):
+        return None, "This Facebook token has expired or was revoked. Generate a new one."
+    if info.get("type") == "PAGE":
+        return token, "Already a Page token."
+
+    # A Page token only stops expiring if the user token behind it doesn't expire
+    lasts = have_app and not info.get("expires_at")
+    if have_app and info.get("expires_at"):  # short-lived or 60-day user token
+        long_lived = _exchange_long_lived(token)
+        if long_lived:
+            token, lasts = long_lived, True
+
+    page_id = creds["page_id"]
+    try:
+        if not page_id:
+            pages = requests.get(f"{META_API}/me/accounts", params={"fields": "id,name", "access_token": token},
+                                 timeout=REQUESTS_TIMEOUT).json().get("data", [])
+            if len(pages) != 1:
+                names = ", ".join(p["name"] for p in pages) or "none"
+                return None, f"Add your Facebook Page ID so Postcraft knows which Page to use (Pages found: {names})."
+            page_id = pages[0]["id"]
+            _save_env_value("FACEBOOK_PAGE_ID", page_id)
+
+        r = requests.get(
+            f"{META_API}/{page_id}",
+            params={"fields": "name,access_token,instagram_business_account", "access_token": token},
+            timeout=REQUESTS_TIMEOUT,
+        )
+        data = r.json()
+    except Exception as e:
+        logger.warning("Page token lookup error: %s", e)
+        return None, "Couldn't reach Facebook to set up the Page token. It will be retried later."
+
+    page_token = data.get("access_token")
+    if not page_token:
+        logger.warning("Page token lookup failed: %s", data.get("error", {}).get("message"))
+        return None, ("This account can't post to that Page. Check the Page ID, and that the token "
+                      "includes the pages_manage_posts permission.")
+
+    _save_env_value("FACEBOOK_PAGE_TOKEN", page_token)
+    ig = (data.get("instagram_business_account") or {}).get("id")
+    if ig and not creds["ig_id"]:
+        _save_env_value("INSTAGRAM_BUSINESS_ID", ig)
+    logger.info("Switched to the Page token for %s", data.get("name"))
+    note = " It doesn't expire." if lasts else " Add your Meta app ID and secret so it can be made permanent."
+    return page_token, f"Switched to the Page token for “{data.get('name')}”.{note}"
 
 
 def ensure_token_fresh(refresh_margin_days: int = 7) -> str:
@@ -99,9 +186,10 @@ def ensure_token_fresh(refresh_margin_days: int = 7) -> str:
 
     Call this on startup and periodically (e.g. once a day) while the agent
     is running, so posting never silently fails because of an expired
-    session token. If the token has *already* expired, it cannot be revived
-    automatically — a new one must be generated in Graph API Explorer and
-    saved to .env; this function logs a clear warning in that case.
+    session token. A personal (user) token is swapped for the Page token.
+    If the token has *already* expired, it cannot be revived automatically:
+    a new one must be generated and saved in Settings; this function logs a
+    clear warning in that case.
     """
     creds = get_creds()
     token = creds["page_token"]
@@ -117,6 +205,14 @@ def ensure_token_fresh(refresh_margin_days: int = 7) -> str:
             "and update the Facebook Page token in Settings."
         )
         return token
+
+    if health["type"] == "USER":
+        page_token, message = to_page_token(token)
+        if page_token:
+            logger.info(message)
+        else:
+            logger.warning(message)
+        return page_token or token
 
     expires_at = health["expires_at"]
     if not expires_at:

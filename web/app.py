@@ -112,7 +112,17 @@ def update_settings(body: SettingsUpdate):
     settings.set_many(to_save)
     for key in body.clear:
         settings.set(key, "")
-    return {"saved": sorted(to_save) + sorted(body.clear), "needs_setup": settings.missing_for_setup()}
+
+    # People usually paste their personal Facebook token; posting needs the Page's own
+    notices = []
+    if to_save.get("FACEBOOK_PAGE_TOKEN") or ("FACEBOOK_PAGE_ID" in to_save and settings.is_set("FACEBOOK_PAGE_TOKEN")):
+        from core.meta_poster import to_page_token
+        _, message = to_page_token(settings.get("FACEBOOK_PAGE_TOKEN"))
+        if message != "Already a Page token.":
+            notices.append(message)
+
+    return {"saved": sorted(to_save) + sorted(body.clear), "needs_setup": settings.missing_for_setup(),
+            "notices": notices}
 
 
 class TestRequest(BaseModel):

@@ -49,7 +49,8 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const toast = useCallback((text: string, bad = false) => {
     setToastMsg({ text, bad, shown: true });
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToastMsg(t => ({ ...t, shown: false })), 2600);
+    // Longer messages stay up longer so there's time to read them
+    toastTimer.current = window.setTimeout(() => setToastMsg(t => ({ ...t, shown: false })), Math.max(2600, text.length * 60));
   }, []);
 
   if (load.state !== "ready") return <>{fallback(load.state === "error")}</>;

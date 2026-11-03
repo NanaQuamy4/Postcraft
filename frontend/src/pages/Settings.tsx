@@ -106,7 +106,8 @@ export function SettingsGroupPage({ group }: { group: SettingGroup }) {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!Object.keys(form.changed()).length) { toast("No changes to save"); return; }
-    if (await form.save()) toast("Saved");
+    const result = await form.save();
+    if (result.ok) toast(result.notices.length ? `Saved. ${result.notices.join(" ")}` : "Saved");
   };
 
   return (
