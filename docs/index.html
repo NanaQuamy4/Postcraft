@@ -24,7 +24,8 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.55; font-size: 17px; -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
-  img { max-width: 100%; display: block; }
+  /* height: auto keeps the shape when an image shrinks to fit (the width/height attributes only reserve space) */
+  img { max-width: 100%; height: auto; display: block; }
   .wrap { width: min(1160px, 100% - 40px); margin: 0 auto; }
   .muted { color: var(--muted); }
 
@@ -221,7 +222,7 @@
           <li>Nothing is ever posted without your approval</li>
         </ul>
       </div>
-      <div class="shot"><img src="assets/app-home.jpg" width="2000" height="1042" loading="lazy" alt="Postcraft's Home page: a brand header with counts for to review, scheduled and posted, above an activity feed of projects that are ready, scheduled and posted."></div>
+      <div class="shot"><img src="assets/app-review-edit.jpg" width="2000" height="1250" loading="lazy" alt="Reviewing a carousel in Postcraft: the festival lineup slide on the left, and the Instagram hook, caption and hashtags ready to edit on the right."></div>
     </div>
 
     <div class="feature">
