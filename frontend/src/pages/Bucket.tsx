@@ -36,7 +36,7 @@ function summarize(results: UploadResult[]): string {
 }
 
 export function Bucket() {
-  const { status, toast } = useApp();
+  const { toast } = useApp();
   const [list, setList] = useState<BucketList | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [uploading, setUploading] = useState<{ count: number; progress: number } | null>(null);
@@ -169,8 +169,10 @@ export function Bucket() {
 
       {loadFailed && !list && <p className="muted">Couldn't load your designs. Is Postcraft still running?</p>}
 
-      {status.connections.telegram && items.some(i => i.state === "ready") && (
-        <p className="small muted">Ready designs are sent to Telegram for approval until the Review page is built.</p>
+      {items.some(i => i.state === "ready") && (
+        <p className="small muted">
+          Designs marked Ready to review are waiting in <a href="#/review">Review</a>. Click one to open its project.
+        </p>
       )}
 
       <div className="grid">
@@ -185,14 +187,23 @@ export function Bucket() {
 
 function Tile({ item, onRetry, onRemove }: { item: BucketItem; onRetry: () => void; onRemove: () => void }) {
   const chip = STATE_CHIP[item.state];
-  return (
-    <div className="tile">
+  const body = (
+    <>
       <img className="thumb" src={bucketApi.thumb(item.id)} alt="" loading="lazy" />
       <div className="tile-body">
         <span className="tile-name" title={item.name}>{item.name}</span>
         {item.project && item.state !== "failed" && <span className="tile-project small muted" title={item.project}>{item.project}</span>}
         <span className={`chip ${chip.cls}`}>{chip.label}</span>
       </div>
+    </>
+  );
+  // Designs that belong to a project open it in Review
+  if (item.project_id && item.state !== "failed" && item.state !== "waiting" && item.state !== "analyzing") {
+    return <a className="tile tile-link" href={`#/review/${item.project_id}`}>{body}</a>;
+  }
+  return (
+    <div className="tile">
+      {body}
       {item.state === "failed" && (
         <div className="tile-actions">
           <button className="btn" onClick={onRetry}>Retry</button>

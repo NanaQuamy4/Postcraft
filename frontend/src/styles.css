@@ -295,3 +295,5 @@ input:disabled, textarea:disabled { opacity: .7; }
   .stats { width: 100%; }
   .stat { flex: 1; min-width: 0; }
 }
+.tile-link { text-decoration: none; color: inherit; }
+.tile-link:hover { outline: 1px solid var(--accent); }
