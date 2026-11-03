@@ -2,6 +2,8 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
+**Website and download:** https://nanaquamy4.github.io/Postcraft/
+
 Finished designs in, ready posts out. Postcraft reads your flyers with AI, groups related designs into carousels, writes captions for Instagram, TikTok and Facebook, and posts them when you approve.
 
 ---
