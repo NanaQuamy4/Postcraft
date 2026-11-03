@@ -58,14 +58,22 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 Filename: "{app}\{#AppExe}"; Description: "Open Postcraft now"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{sys}\taskkill.exe"; Parameters: "/f /im {#AppExe}"; Flags: runhidden; RunOnceId: "StopPostcraft"
+; Close only the Postcraft running from this install's folder, never another copy
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -Command ""Get-CimInstance Win32_Process | Where-Object {{ $_.Name -eq 'Postcraft.exe' -and $_.ExecutablePath -like '{app}\*' } | Invoke-CimMethod -MethodName Terminate"""; Flags: runhidden; RunOnceId: "StopPostcraft"
 
 [Code]
-// Close a running Postcraft before updating its files
+// Close this install's running Postcraft before updating its files (never another copy)
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im {#AppExe}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    // Windows' process list (CIM) gives every program's path, even to a 32-bit installer
+    '-NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq ''Postcraft.exe'' -and $_.ExecutablePath -like ''' +
+    ExpandConstant('{app}') + '\*'' } | Invoke-CimMethod -MethodName Terminate"',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log(Format('Closed running Postcraft in %s (result %d)', [ExpandConstant('{app}'), ResultCode]))
+  else
+    Log('Could not run PowerShell to close Postcraft');
   Result := '';
 end;
