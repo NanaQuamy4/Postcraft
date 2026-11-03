@@ -8,6 +8,7 @@ VSVersionInfo(
       StringStruct("FileDescription", "Postcraft"),
       StringStruct("FileVersion", "0.3.0"),
       StringStruct("InternalName", "Postcraft"),
+      StringStruct("LegalCopyright", "Copyright (C) 2026 Williams Boampong. AGPL-3.0"),
       StringStruct("OriginalFilename", "Postcraft.exe"),
       StringStruct("ProductName", "Postcraft"),
       StringStruct("ProductVersion", "0.3.0"),

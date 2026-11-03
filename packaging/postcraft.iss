@@ -16,6 +16,9 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppName}
+AppPublisherURL=https://github.com/NanaQuamy4/Postcraft
+AppSupportURL=https://github.com/NanaQuamy4/Postcraft/issues
+LicenseFile=..\LICENSE
 DefaultDirName={localappdata}\Programs\{#AppName}
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -38,6 +41,7 @@ Name: "startup"; Description: "Start Postcraft when I sign in, so scheduled post
 
 [Files]
 Source: "..\dist\Postcraft\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

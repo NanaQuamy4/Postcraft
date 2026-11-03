@@ -309,3 +309,6 @@ a.btn-ghost { color: var(--text); }
 .how-to summary { cursor: pointer; color: var(--muted); font-weight: 500; }
 .how-to summary:hover { color: var(--text); }
 .how-to ol { margin: 10px 0 2px; padding: 12px 14px 12px 32px; background: var(--surface-2); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+.sidebar-foot { line-height: 1.6; }
+.sidebar-foot a { color: var(--muted); }
+.sidebar-foot a:hover { color: var(--text); }

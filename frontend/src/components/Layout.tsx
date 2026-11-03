@@ -33,7 +33,10 @@ export function Layout({ page, children }: { page: string; children: ReactNode }
               {n.page === "review" && status.counts.review > 0 && <span className="badge">{status.counts.review}</span>}
             </a>
           ))}
-          <div className="sidebar-foot">Postcraft {status.version}</div>
+          <div className="sidebar-foot">
+            Postcraft {status.version} · Open source (AGPL-3.0) ·{" "}
+            <a href="https://github.com/NanaQuamy4/Postcraft" target="_blank" rel="noopener noreferrer">Source code</a>
+          </div>
         </aside>
         <main>{children}</main>
       </div>

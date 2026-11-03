@@ -1,5 +1,7 @@
 # Postcraft
 
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+
 Finished designs in, ready posts out. Postcraft reads your flyers with AI, groups related designs into carousels, writes captions for Instagram, TikTok and Facebook, and posts them when you approve.
 
 ---
@@ -77,3 +79,15 @@ This builds the interface, `dist/Postcraft/Postcraft.exe` (PyInstaller, Python b
 Tests: `python tests/test_projects.py`, `python tests/test_page_token.py` and `python tests/ui_smoke.py` (needs `pip install playwright`; uses the installed Edge).
 
 Environment overrides: `POSTCRAFT_PORT` (default 8765), `POSTCRAFT_HOME` (all of Postcraft's files), `POSTCRAFT_DATA_DIR` (just the data) and `POSTCRAFT_NO_BROWSER=1`.
+
+---
+
+## Contributing
+
+Bug reports, setup-guide fixes and code are all welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, please follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+
+## License
+
+Copyright (C) 2026 Williams Boampong
+
+Postcraft is free software, licensed under the [GNU Affero General Public License v3.0](LICENSE). In short: you can use, change and share it freely. If you share a changed version, or run one as an online service for other people, you must make your source code available under the same license.
