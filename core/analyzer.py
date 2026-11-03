@@ -111,11 +111,11 @@ def image_data_url(file_path, max_size=None):
         image.thumbnail((max_size, max_size))
         import io
         buf = io.BytesIO()
-        fmt = "JPEG" if get_image_mime(file_path) == "image/jpeg" else "PNG"
-        image.save(buf, format=fmt, quality=85)
+        # Always JPEG when shrinking: a PNG of the same size can be several times
+        # bigger and pushes multi-image requests over Groq's size limit
+        image.convert("RGB").save(buf, format="JPEG", quality=82)
         encoded = base64.standard_b64encode(buf.getvalue()).decode("utf-8")
-        mime = "image/jpeg" if fmt == "JPEG" else get_image_mime(file_path)
-        return f"data:{mime};base64,{encoded}"
+        return f"data:image/jpeg;base64,{encoded}"
     mime = get_image_mime(file_path)
     encoded = image_to_base64(file_path)
     return f"data:{mime};base64,{encoded}"

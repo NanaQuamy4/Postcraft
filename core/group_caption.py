@@ -36,6 +36,33 @@ def build_group_caption_prompt(project_name, project_type, designs, ordered_asse
         for d in designs
     ]))
 
+    # One image is a single post: there is nothing to swipe. Saying "swipe" on it
+    # reads as a mistake and costs trust, so the format rules depend on the count.
+    single = len(designs) == 1
+    if single:
+        post_format = (
+            "You are writing captions for a SINGLE-IMAGE POST: one design, posted on its own.\n"
+            "There is only ONE image. NEVER mention swiping, slides, a carousel, \"the full set\" or "
+            "\"the full layout\". Talk about this one design."
+        )
+        format_task = "Write one caption for each platform about this single design."
+        ig_shape = "Hook → the design's story → save or share CTA"
+        tt_shape = "Bold hook + engagement question"
+        intro_text = "Short overlay text for the image (under 8 words — the hook the viewer sees first)"
+    else:
+        post_format = (
+            "You are writing captions for a CAROUSEL POST — multiple related designs posted together as one post.\n"
+            f"This is NOT separate posts. This is ONE carousel with {len(designs)} slides."
+        )
+        format_task = (
+            "Write ONE unified caption for each platform that treats ALL slides as a single cohesive post.\n"
+            "The caption should introduce the WHOLE PROJECT — not describe individual slides.\n"
+            "Reference the carousel format naturally (\"swipe to see all →\", \"slide through →\")."
+        )
+        ig_shape = "Hook → project story → swipe CTA → save CTA"
+        tt_shape = "Bold hook + swipe prompt + engagement question"
+        intro_text = "Short overlay text for Slide 1 of the carousel (under 8 words — the hook the viewer sees first)"
+
     prompt = f"""
 You are a social media expert for {BRAND_NAME}, a {BRAND_NICHE} (home base: {BRAND_LOCATION}).
 
@@ -44,14 +71,13 @@ TARGET AUDIENCE: {TARGET_AUDIENCE}
 Write captions, hooks, and hashtags that can travel across borders. Do NOT mention the brand's home
 country or city, or address one nationality, unless the project itself is about that place.
 
-You are writing captions for a CAROUSEL POST — multiple related designs posted together as one post.
-This is NOT separate posts. This is ONE carousel with {len(designs)} slides.
+{post_format}
 
 PROJECT NAME: {project_name}
 PROJECT TYPE: {project_type}
 TOTAL SLIDES: {len(designs)}
 
-CAROUSEL CONTENT (what each slide shows):
+CONTENT (what each image shows):
 {slides_summary}
 
 TEXT VISIBLE ACROSS ALL FLYERS:
@@ -66,25 +92,23 @@ TEXT VISIBLE ACROSS ALL FLYERS:
 {COPY_RULES_SKILL}
 
 ━━━ YOUR TASK ━━━
-Write ONE unified caption for each platform that treats ALL slides as a single cohesive post.
-The caption should introduce the WHOLE PROJECT — not describe individual slides.
-Reference the carousel format naturally ("swipe to see all →", "slide through →").
+{format_task}
 
 Respond ONLY with valid JSON, no markdown, no explanation:
 
 {{
-  "project_caption_instagram": "Full Instagram carousel caption (150-300 chars). Hook → project story → swipe CTA → save CTA. No hashtags here.",
+  "project_caption_instagram": "Full Instagram caption (150-300 chars). {ig_shape}. No hashtags here.",
   "project_hook_instagram": "First line only — the scroll-stopper (under 15 words)",
-  "project_caption_tiktok": "TikTok caption (under 120 chars). Bold hook + swipe prompt + engagement question.",
+  "project_caption_tiktok": "TikTok caption (under 120 chars). {tt_shape}.",
   "project_hook_tiktok": "TikTok hook (under 10 words)",
   "project_caption_facebook": "Facebook caption (200-300 chars). Warm storytelling tone. Introduce the project, invite reaction.",
   "project_hashtags_instagram": "#tag1 #tag2 #tag3 #tag4 #tag5 #tag6 #tag7 #tag8",
   "project_hashtags_tiktok": "#tag1 #tag2 #tag3 #tag4 #tag5",
   "project_hashtags_facebook": "#tag1 #tag2 #tag3",
   "project_suggested_tags": ["@account1", "@account2"],
-  "project_story_idea": "One Instagram Story idea tied to this carousel (poll, BTS, teaser, rating)",
+  "project_story_idea": "One Instagram Story idea tied to this post (poll, BTS, teaser, rating)",
   "project_best_post_time": "Best time to post this specific project for the target audience, in UTC plus home-base local time (e.g. Tuesday 16:00 UTC)",
-  "project_carousel_intro_text": "Short overlay text for Slide 1 of the carousel (under 8 words — the hook the viewer sees first)",
+  "project_carousel_intro_text": "{intro_text}",
   "project_repurpose_plan": ["3-4 follow-up post ideas to repurpose this project over the next 2 weeks"]
 }}
 """
