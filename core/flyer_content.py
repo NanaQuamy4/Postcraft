@@ -99,8 +99,12 @@ def designs_are_content_related(a, b, min_shared=1):
     overlap = tokens_a & tokens_b
     stop = {
         "the", "and", "for", "with", "flyer", "design", "event", "your",
-        "our", "from", "this", "that", "ghana", "kumasi",
+        "our", "from", "this", "that",
     }
+    # The designer's own city and country appear on most of their flyers, so they
+    # don't show two flyers belong together
+    from core import settings
+    stop |= {w.strip(",.").lower() for w in settings.get("BRAND_LOCATION").split()}
     meaningful = {t for t in overlap if len(t) > 3 and t not in stop}
     if len(meaningful) >= 3:
         return True, [f"shared text: {', '.join(sorted(meaningful)[:5])}"]
