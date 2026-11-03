@@ -124,6 +124,7 @@ def _ensure_columns(cursor):
         "hook_instagram", "hook_tiktok",
         "scheduled_time", "posted_facebook", "posted_instagram", "posted_tiktok",
         "posted_facebook_id", "posted_instagram_id", "posted_tiktok_id",
+        "approved_at", "post_error",
     ]
     safe_project_cols = set(project_new_cols)
     for col in project_new_cols:
@@ -469,7 +470,7 @@ def update_project_caption(project_id, caption_data):
                 caption_data.get("project_hashtags_facebook", ""),
                 ", ".join(caption_data.get("project_suggested_tags", [])),
                 caption_data.get("project_story_idea", ""),
-                caption_data.get("project_best_post_time", "7PM WAT"),
+                caption_data.get("project_best_post_time", "7PM"),
                 caption_data.get("project_carousel_intro_text", ""),
                 json.dumps(caption_data.get("project_repurpose_plan", [])),
                 caption_data.get("project_hook_instagram", ""),

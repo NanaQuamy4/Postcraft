@@ -45,6 +45,7 @@ export interface Status {
   };
   connections: Record<Connection, boolean>;
   watch_folder: { path: string; exists: boolean };
+  counts: Record<"review" | "scheduled" | "posted" | "problems" | "rejected", number>;
 }
 
 export interface SettingsResponse {
@@ -158,3 +159,99 @@ export const bucketApi = {
     });
   },
 };
+
+// ------------------------------------------------------------
+//  Review, scheduling, calendar, activity
+// ------------------------------------------------------------
+
+export type ProjectStatus = "ready" | "approved" | "posting" | "posted" | "failed" | "rejected";
+export type ProjectList = "review" | "scheduled" | "posted" | "problems" | "rejected";
+
+export interface Slide {
+  design_id: number;
+  name: string;
+  label: string;
+}
+
+export interface ProjectSummary {
+  id: number;
+  name: string;
+  type: string;
+  status: ProjectStatus;
+  created_at: string | null;
+  /** Local time, e.g. "2026-11-04T19:00:00" */
+  scheduled_time: string | null;
+  approved_at: string | null;
+  posted_facebook: string | null;
+  posted_instagram: string | null;
+  post_error: string | null;
+  slides: Slide[];
+  caption_preview: string;
+}
+
+export const CONTENT_FIELDS = [
+  "name",
+  "caption_instagram", "hashtags_instagram", "hook_instagram",
+  "caption_tiktok", "hashtags_tiktok", "hook_tiktok",
+  "caption_facebook", "hashtags_facebook",
+  "carousel_intro_text", "story_idea",
+] as const;
+export type ContentField = (typeof CONTENT_FIELDS)[number];
+export type ProjectContent = Record<ContentField, string>;
+
+export interface ProjectDetail extends ProjectSummary {
+  display_mode: string;
+  why_grouped: string;
+  posted_facebook_id: string | null;
+  posted_instagram_id: string | null;
+  content: ProjectContent;
+  suggested_tags: string;
+  best_post_time: string;
+  repurpose_plan: string[];
+  editable: boolean;
+}
+
+export interface Suggestion {
+  time: string;
+  why: string;
+  context: string;
+}
+
+export interface ActivityEvent {
+  kind: "ready" | "scheduled" | "posted" | "failed" | "rejected";
+  time: string;
+  project_id: number;
+  project: string;
+  design_id: number | null;
+  slides: number;
+  platform?: "facebook" | "instagram";
+  at?: string;
+  error?: string | null;
+}
+
+export interface CalendarItem extends ProjectSummary {
+  when: string;
+}
+
+const post = <T,>(path: string) => request<T>(path, "POST", {});
+
+export const reviewApi = {
+  list: (view: ProjectList) => request<{ projects: ProjectSummary[]; counts: Record<ProjectList, number> }>(`/projects?view=${view}`),
+  get: (id: number) => request<ProjectDetail>(`/projects/${id}`),
+  edit: (id: number, content: Partial<ProjectContent>) => request<ProjectDetail>(`/projects/${id}`, "PATCH", { content }),
+  approve: (id: number, time: string | null) => request<ProjectDetail>(`/projects/${id}/approve`, "POST", { time }),
+  postNow: (id: number) => post<ProjectDetail>(`/projects/${id}/post-now`),
+  unschedule: (id: number) => post<ProjectDetail>(`/projects/${id}/unschedule`),
+  reject: (id: number) => post<ProjectDetail>(`/projects/${id}/reject`),
+  restore: (id: number) => post<ProjectDetail>(`/projects/${id}/restore`),
+  suggest: () => request<Suggestion>("/schedule/suggest"),
+  calendar: (start: string, end: string) => request<{ items: CalendarItem[] }>(`/calendar?start=${start}&end=${end}`),
+  activity: () => request<{ events: ActivityEvent[] }>("/activity"),
+  image: (designId: number) => `/api/designs/${designId}/image`,
+};
+
+/** Server error message, if it sent one. */
+export function errorMessage(e: unknown, fallback = "That didn't work. Try again."): string {
+  const detail = e instanceof ApiError ? (e.data as { detail?: unknown } | null)?.detail : null;
+  return typeof detail === "string" ? detail : fallback;
+}

@@ -21,6 +21,7 @@ def build_group_caption_prompt(project_name, project_type, designs, ordered_asse
     from core.instagram_skill import INSTAGRAM_GROWTH_SKILL
     from core.copy_rules import COPY_RULES_SKILL
     from config import BRAND_NAME, BRAND_NICHE, BRAND_LOCATION, BRAND_TONE, BRAND_INSTAGRAM, TARGET_AUDIENCE
+    from core.scheduling import local_time_rule
 
     # Summarize what each slide contains
     slides_summary = "\n".join([
@@ -39,6 +40,7 @@ def build_group_caption_prompt(project_name, project_type, designs, ordered_asse
 You are a social media expert for {BRAND_NAME}, a {BRAND_NICHE} (home base: {BRAND_LOCATION}).
 
 TARGET AUDIENCE: {TARGET_AUDIENCE}
+{local_time_rule()}
 Write captions, hooks, and hashtags that can travel across borders. Do NOT mention the brand's home
 country or city, or address one nationality, unless the project itself is about that place.
 
@@ -225,7 +227,7 @@ def print_group_caption(project_name, caption_data):
         print(f"\n🏷️  TAG: {', '.join(tags)}")
 
     print(f"\n📖 STORY IDEA: {caption_data.get('project_story_idea', '')}")
-    print(f"⏰ Best time: {caption_data.get('project_best_post_time', '7PM WAT')}")
+    print(f"⏰ Best time: {caption_data.get('project_best_post_time', '7PM')}")
 
     repurpose = caption_data.get('project_repurpose_plan', [])
     if repurpose:

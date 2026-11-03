@@ -1,16 +1,16 @@
 import { useEffect } from "react";
 import { EmptyState, Layout } from "./components/Layout";
 import { Bucket } from "./pages/Bucket";
+import { Calendar } from "./pages/Calendar";
 import { Home } from "./pages/Home";
 import { isGroup } from "./pages/groups";
+import { Review } from "./pages/Review";
+import { ReviewDetail } from "./pages/ReviewDetail";
 import { Settings, SettingsGroupPage } from "./pages/Settings";
 import { Setup } from "./pages/Setup";
 import { AppProvider, navigate, useApp, useHashRoute } from "./store";
 
-const SOON: Record<string, { title: string; text: string }> = {
-  review: { title: "Review", text: "Check each carousel, edit the captions for every platform, then approve, schedule or reject. This replaces the Telegram buttons." },
-  calendar: { title: "Calendar", text: "See what's scheduled and what's been posted, with results for each post." },
-};
+const PAGES = ["home", "bucket", "review", "calendar", "settings"];
 
 function Pages() {
   const { status } = useApp();
@@ -25,16 +25,12 @@ function Pages() {
 
   let content;
   if (page === "bucket") content = <Bucket />;
+  else if (page === "review") content = sub && /^\d+$/.test(sub) ? <ReviewDetail key={sub} id={Number(sub)} /> : <Review />;
+  else if (page === "calendar") content = <Calendar />;
   else if (page === "settings") content = isGroup(sub) ? <SettingsGroupPage key={sub} group={sub} /> : <Settings />;
-  else if (SOON[page]) content = (
-    <section className="page">
-      <div className="page-head"><h1>{SOON[page].title}</h1></div>
-      <EmptyState icon="wand" title="Coming in the next update"><p className="muted">{SOON[page].text}</p></EmptyState>
-    </section>
-  );
   else content = <Home />;
 
-  return <Layout page={page in SOON || page === "settings" || page === "bucket" ? page : "home"}>{content}</Layout>;
+  return <Layout page={PAGES.includes(page) ? page : "home"}>{content}</Layout>;
 }
 
 function Unreachable({ failed }: { failed: boolean }) {

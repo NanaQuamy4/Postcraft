@@ -167,6 +167,75 @@ with sync_playwright() as p:
     upload.set_input_files(images)
     check("duplicates are recognised", lambda: expect(page.get_by_role("status")).to_have_text("1 added · 1 already in Postcraft"))
 
+    # ---- Review & Calendar (one seeded project; this server never runs the scheduler) ----
+    import sqlite3
+    from datetime import datetime, timedelta
+    seed_dir = os.path.join(data_dir, "bucket", "seed")
+    os.makedirs(seed_dir, exist_ok=True)
+    with sqlite3.connect(os.path.join(data_dir, "posted.db")) as db:
+        pid = db.execute("INSERT INTO projects (name, project_type, created_at, status, caption_instagram, "
+                         "hashtags_instagram, hook_instagram, caption_tiktok, caption_facebook) "
+                         "VALUES ('Kente Night 2026', 'event', ?, 'ready', 'Original caption', '#flyer', "
+                         "'Hook line', 'TikTok caption', 'Facebook caption')", (datetime.now().isoformat(),)).lastrowid
+        for i, color in enumerate(("purple", "orange")):
+            path = os.path.join(seed_dir, f"slide{i + 1}.png")
+            Image.new("RGB", (800, 1000), color).save(path)
+            db.execute("INSERT INTO designs (file_path, file_hash, file_name, detected_at, status, ai_analysis, "
+                       "project_id, sort_order, order_label) VALUES (?, ?, ?, ?, 'ready', 'ok', ?, ?, ?)",
+                       (path, f"seed{i}", f"slide{i + 1}.png", datetime.now().isoformat(), pid, str(i),
+                        "Main flyer" if i == 0 else "Details"))
+
+    page.goto(BASE + "/#/review")
+    page.reload()
+    check("menu shows how many need review", lambda: expect(page.locator(".sidebar .badge")).to_have_text("1"))
+    check("project is listed", lambda: expect(page.get_by_role("link", name="Kente Night 2026")).to_be_visible())
+    page.get_by_role("link", name="Kente Night 2026").click()
+    check("detail page opens", lambda: expect(page.get_by_role("heading", name="Kente Night 2026")).to_be_visible())
+    check("slide 1 shows", lambda: expect(page.get_by_text("Slide 1 of 2 · Main flyer")).to_be_visible())
+    page.get_by_role("button", name="Next slide").click()
+    check("next slide", lambda: expect(page.get_by_text("Slide 2 of 2 · Details")).to_be_visible())
+    check("can't schedule without Facebook",
+          lambda: expect(page.get_by_role("button", name="Approve & schedule")).to_be_disabled())
+    page.get_by_label("Caption").fill("Edited caption for the test")
+    check("caption counter updates", lambda: expect(page.get_by_text("27 / 2,200")).to_be_visible())
+    page.get_by_role("button", name="Save changes").first.click()
+    check("edits save", lambda: expect(page.get_by_role("status")).to_have_text("Changes saved"))
+    page.get_by_role("tab", name="TikTok").click()
+    check("TikTok caption shows", lambda: expect(page.get_by_label("Caption")).to_have_value("TikTok caption"))
+    page.reload()
+    check("edit is still there after reload", lambda: expect(page.get_by_label("Caption")).to_have_value("Edited caption for the test"))
+
+    r = page.request.put(BASE + "/api/settings", data={"values": {"FACEBOOK_PAGE_ID": "123", "FACEBOOK_PAGE_TOKEN": "fake-token"}})
+    check("Facebook details saved for the test", lambda: r.ok or (_ for _ in ()).throw(AssertionError(r.status)))
+    page.reload()
+    tomorrow = (datetime.now() + timedelta(days=1)).replace(hour=10, minute=30)
+    page.get_by_role("button", name="Change", exact=True).click()
+    page.get_by_label("Post at").fill(tomorrow.strftime("%Y-%m-%dT%H:%M"))
+    page.get_by_role("button", name="Approve & schedule").click()
+    check("approving schedules it", lambda: expect(page.get_by_role("status")).to_have_text("Scheduled"))
+    check("status chip says Scheduled", lambda: expect(page.locator(".page-head .chip")).to_have_text("Scheduled"))
+    page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(SHOTS, "r-review-detail.png"))
+
+    page.get_by_role("link", name="Calendar").first.click()
+    if tomorrow.weekday() == 0:  # tomorrow is next week
+        page.get_by_role("button", name="Next week").click()
+    check("calendar shows it on the right day", lambda: expect(
+        page.locator(".day", has=page.get_by_text("Kente Night 2026")).locator(".day-h b")).to_have_text(str(tomorrow.day)))
+    page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(SHOTS, "r-calendar.png"))
+    page.locator(".post", has_text="Kente Night 2026").click()
+    page.get_by_role("button", name="Unschedule").click()
+    check("unschedule returns it to review", lambda: expect(page.locator(".page-head .chip")).to_have_text("Needs review"))
+    page.get_by_role("button", name="Reject").click()
+    check("reject", lambda: expect(page.locator(".page-head .chip")).to_have_text("Rejected"))
+    page.get_by_role("button", name="Restore to review").click()
+    check("restore", lambda: expect(page.locator(".page-head .chip")).to_have_text("Needs review"))
+    page.get_by_role("link", name="Home").first.click()
+    check("Home activity lists it", lambda: expect(page.locator(".feed").get_by_text("Kente Night 2026").first).to_be_visible())
+    page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(SHOTS, "r-home-activity.png"))
+
     page.goto(BASE + "/#/settings/ai")
     page.get_by_role("button", name="Remove").click()
     check("Removing the only AI key sends you back to setup",

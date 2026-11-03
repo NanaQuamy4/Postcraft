@@ -21,6 +21,7 @@ from groq import Groq as GroqClient
 from PIL import Image
 
 from core import settings
+from core.scheduling import local_time_rule
 from core.flyer_content import (
     designs_are_content_related,
     parse_flyer_content,
@@ -170,6 +171,7 @@ def _prompt_header():
 You deeply understand how Instagram, TikTok, and Facebook algorithms rank and distribute content in 2025–2026.
 
 TARGET AUDIENCE: {TARGET_AUDIENCE}
+{local_time_rule()}
 Write every caption, hook, and hashtag so the post can travel across borders. Do NOT mention the brand's
 home country or city, or address one nationality ("Ghanaian designers", "Nigerian brands"), unless the
 flyer itself is about that place.

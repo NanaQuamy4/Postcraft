@@ -55,6 +55,10 @@ def _start_engine():
             logger.warning("Startup token health check failed: %s", e)
     threading.Thread(target=_token_refresh_loop, daemon=True).start()
 
+    # Posts approved projects when they're due (schedule is kept in the database)
+    from core import scheduler
+    scheduler.start()
+
     chat_id = start_bot()
     if chat_id:
         print("📱 Telegram alerts connected.")

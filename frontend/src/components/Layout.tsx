@@ -5,8 +5,8 @@ import { Icon, type IconName } from "./Icon";
 const NAV: { page: string; label: string; icon: IconName; soon?: boolean }[] = [
   { page: "home", label: "Home", icon: "home" },
   { page: "bucket", label: "Bucket", icon: "bucket" },
-  { page: "review", label: "Review", icon: "review", soon: true },
-  { page: "calendar", label: "Calendar", icon: "calendar", soon: true },
+  { page: "review", label: "Review", icon: "review" },
+  { page: "calendar", label: "Calendar", icon: "calendar" },
   { page: "settings", label: "Settings", icon: "gear" },
 ];
 
@@ -30,6 +30,7 @@ export function Layout({ page, children }: { page: string; children: ReactNode }
             <a key={n.page} className={`nav-btn${page === n.page ? " active" : ""}`} href={`#/${n.page}`}
               aria-current={page === n.page ? "page" : undefined}>
               <Icon name={n.icon} />{n.label}{n.soon && <span className="soon">Soon</span>}
+              {n.page === "review" && status.counts.review > 0 && <span className="badge">{status.counts.review}</span>}
             </a>
           ))}
           <div className="sidebar-foot">Postcraft {status.version}</div>
@@ -40,6 +41,7 @@ export function Layout({ page, children }: { page: string; children: ReactNode }
         {NAV.map(n => (
           <a key={n.page} className={page === n.page ? "active" : ""} href={`#/${n.page}`} aria-label={n.label}>
             <Icon name={n.icon} />
+            {n.page === "review" && status.counts.review > 0 && <span className="badge">{status.counts.review}</span>}
           </a>
         ))}
       </nav>

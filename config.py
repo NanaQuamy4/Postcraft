@@ -6,8 +6,17 @@
 # ============================================================
 
 import os
+import sys
 
 from dotenv import load_dotenv
+
+# Status messages use emoji. When output isn't a console window (redirected,
+# started from a shortcut or installer), Windows falls back to an encoding
+# that can't print them and startup crashes. Every entry point imports this
+# module first, so fix it once here.
+for _stream in (sys.stdout, sys.stderr):
+    if _stream and hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
 
 # .env is optional: older installs and servers can still use it
 load_dotenv()

@@ -126,7 +126,9 @@ def _process_batch_locked(file_paths, telegram_chat_id=None):
     ))
 
     designs = get_designs_by_ids(all_ids)
-    ungrouped = [d for d in designs if d.get("project_id") is None]
+    # Designs the AI couldn't read stay in the Bucket (Couldn't read → Retry)
+    # instead of becoming projects with no captions
+    ungrouped = [d for d in designs if d.get("project_id") is None and d.get("ai_analysis")]
 
     if not ungrouped:
         return

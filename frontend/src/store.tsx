@@ -80,7 +80,8 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
 /** Current page from the address bar: #/settings/ai → ["settings", "ai"] */
 export function useHashRoute(): [string, string | undefined] {
   const read = () => {
-    const [page, sub] = window.location.hash.replace(/^#\/?/, "").split("/");
+    // "#/review/12?tab=posted" → ["review", "12"]; the query part is read by the page itself
+    const [page, sub] = window.location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
     return [page || "home", sub] as [string, string | undefined];
   };
   const [route, setRoute] = useState(read);

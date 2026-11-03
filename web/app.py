@@ -6,13 +6,14 @@
 
 import os
 from contextlib import asynccontextmanager
+from datetime import datetime
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from core import settings
+from core import projects, settings
 from web import bucket
 from web.checks import TESTS, run_test
 
@@ -83,6 +84,7 @@ def status():
             "telegram": settings.is_set("TELEGRAM_BOT_TOKEN"),
         },
         "watch_folder": {"path": folder, "exists": bool(folder) and os.path.isdir(folder)},
+        "counts": {name: len(projects.list_projects(statuses)) for name, statuses in _LISTS.items()},
     }
 
 
@@ -195,6 +197,128 @@ def design_thumb(design_id: int):
     if not path:
         raise HTTPException(status_code=404)
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+
+@app.get("/api/designs/{design_id}/image")
+def design_image(design_id: int):
+    path = bucket.design_file(design_id)
+    if not path:
+        raise HTTPException(status_code=404)
+    return FileResponse(path, headers={"Cache-Control": "max-age=86400"})
+
+
+# ------------------------------------------------------------
+#  Review, scheduling and activity
+# ------------------------------------------------------------
+
+_LISTS = {
+    "review": ("ready",),
+    "scheduled": ("approved", "posting"),
+    "posted": ("posted",),
+    "problems": ("failed",),
+    "rejected": ("rejected",),
+}
+
+
+def _project_call(fn, *args):
+    try:
+        return fn(*args)
+    except projects.ProjectError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+@app.get("/api/projects")
+def project_list(view: str = "review"):
+    if view not in _LISTS and view != "all":
+        raise HTTPException(status_code=400, detail="Unknown list")
+    counts = {name: len(projects.list_projects(statuses)) for name, statuses in _LISTS.items()}
+    return {"projects": projects.list_projects(None if view == "all" else _LISTS[view]), "counts": counts}
+
+
+@app.get("/api/projects/{project_id}")
+def project_detail(project_id: int):
+    return _project_call(projects.get_project, project_id)
+
+
+class ProjectEdit(BaseModel):
+    content: dict[str, str]
+
+
+@app.patch("/api/projects/{project_id}")
+def project_edit(project_id: int, body: ProjectEdit):
+    unknown = set(body.content) - set(projects.EDITABLE)
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Can't edit: {', '.join(sorted(unknown))}")
+    return _project_call(projects.update_content, project_id, body.content)
+
+
+class ApproveRequest(BaseModel):
+    # Local time from the browser, e.g. "2026-11-04T19:00". None = suggested slot.
+    time: str | None = None
+
+
+@app.post("/api/projects/{project_id}/approve")
+def project_approve(project_id: int, body: ApproveRequest):
+    when = None
+    if body.time:
+        try:
+            when = datetime.fromisoformat(body.time).replace(tzinfo=None)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="That time isn't valid")
+        if when < datetime.now().replace(second=0, microsecond=0):
+            raise HTTPException(status_code=422, detail="That time has already passed. Use Post now instead.")
+    _require_facebook()
+    return _project_call(projects.approve, project_id, when)
+
+
+@app.post("/api/projects/{project_id}/post-now")
+def project_post_now(project_id: int, body: dict | None = None):
+    from core import scheduler
+    _require_facebook()
+    return _project_call(scheduler.post_now, project_id)
+
+
+def _require_facebook():
+    if not (settings.is_set("FACEBOOK_PAGE_TOKEN") and settings.is_set("FACEBOOK_PAGE_ID")):
+        raise HTTPException(status_code=409, detail="Connect Facebook & Instagram in Settings before scheduling posts.")
+
+
+@app.post("/api/projects/{project_id}/unschedule")
+def project_unschedule(project_id: int, body: dict | None = None):
+    return _project_call(projects.unschedule, project_id)
+
+
+@app.post("/api/projects/{project_id}/reject")
+def project_reject(project_id: int, body: dict | None = None):
+    return _project_call(projects.reject, project_id)
+
+
+@app.post("/api/projects/{project_id}/restore")
+def project_restore(project_id: int, body: dict | None = None):
+    return _project_call(projects.restore, project_id)
+
+
+@app.get("/api/schedule/suggest")
+def schedule_suggest():
+    from core.scheduling import suggest_slot
+    s = suggest_slot()
+    return {"time": s["time"].isoformat(timespec="minutes"), "why": s["why"], "context": s["context"]}
+
+
+@app.get("/api/calendar")
+def calendar(start: str, end: str):
+    """Scheduled and posted projects between two local dates (YYYY-MM-DD)."""
+    items = []
+    for p in projects.list_projects(("approved", "posting", "posted", "failed"), limit=1000):
+        when = p["posted_instagram"] or p["posted_facebook"] or p["scheduled_time"]
+        if when and start <= when[:10] <= end:
+            items.append({**p, "when": when})
+    return {"items": sorted(items, key=lambda i: i["when"])}
+
+
+@app.get("/api/activity")
+def activity():
+    return {"events": projects.activity()}
 
 
 # ------------------------------------------------------------
