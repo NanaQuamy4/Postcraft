@@ -16,6 +16,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # POSTCRAFT_DATA_DIR moves the database and key elsewhere (servers, tests)
 DATA_DIR = os.getenv("POSTCRAFT_DATA_DIR") or os.path.join(BASE_DIR, "data")
 DATABASE_PATH = os.path.join(DATA_DIR, "posted.db")
+# Designs uploaded through the Bucket
+BUCKET_DIR = os.path.join(DATA_DIR, "bucket")
 LOG_PATH = os.path.join(BASE_DIR, "logs", "agent.log")
 
 SUPPORTED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"]

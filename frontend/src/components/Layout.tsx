@@ -4,7 +4,7 @@ import { Icon, type IconName } from "./Icon";
 
 const NAV: { page: string; label: string; icon: IconName; soon?: boolean }[] = [
   { page: "home", label: "Home", icon: "home" },
-  { page: "bucket", label: "Bucket", icon: "bucket", soon: true },
+  { page: "bucket", label: "Bucket", icon: "bucket" },
   { page: "review", label: "Review", icon: "review", soon: true },
   { page: "calendar", label: "Calendar", icon: "calendar", soon: true },
   { page: "settings", label: "Settings", icon: "gear" },

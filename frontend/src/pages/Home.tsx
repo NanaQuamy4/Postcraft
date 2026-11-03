@@ -31,12 +31,14 @@ export function Home() {
       </div>
 
       <div className="page-head"><h2>Activity</h2></div>
-      <EmptyState icon="bucket" title="Nothing here yet">
+      <EmptyState icon="bucket" title="Start with the Bucket">
         <p className="muted">
-          Once the Bucket is built, every design you drop in, every carousel Postcraft groups and every post it publishes will show up here.
+          Drop finished designs in the Bucket. Postcraft reads them, groups related ones into carousels and writes the captions.
+          Your activity feed is the next part being built.
         </p>
+        <a className="btn btn-accent" href="#/bucket">Open the Bucket</a>
         {status.watch_folder.exists && (
-          <p className="small muted">Meanwhile, the engine is watching <b>{status.watch_folder.path}</b>.</p>
+          <p className="small muted">Designs added to <b>{status.watch_folder.path}</b> show up in the Bucket too.</p>
         )}
       </EmptyState>
     </section>

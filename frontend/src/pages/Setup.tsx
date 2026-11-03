@@ -39,7 +39,7 @@ const STEPS: Step[] = [
   },
   {
     title: "You're set",
-    lead: "Postcraft has what it needs. The Bucket, where you drop designs, is the next part being built. Until then the engine keeps watching your folder if you set one.",
+    lead: "Postcraft has what it needs. Next, drop your finished designs in the Bucket and Postcraft will caption them.",
     keys: [],
   },
 ];
@@ -51,7 +51,7 @@ export function Setup() {
   const [required] = useState(status.needs_setup.length > 0);
 
   const go = (delta: number) => { setStep(s => s + delta); window.scrollTo({ top: 0 }); };
-  const finish = () => navigate("#/home");
+  const finish = () => navigate("#/bucket");
 
   return (
     <section className="wizard">
@@ -100,7 +100,7 @@ function WizardStep({ step, index, required, onBack, onNext, onFinish }: {
         <div className="right">
           {step.skippable && <button type="button" className="btn" onClick={onNext}>Skip for now</button>}
           <button type="submit" className="btn btn-accent" disabled={form.saving}>
-            {last ? "Open Postcraft" : form.saving ? "Saving…" : "Continue"}
+            {last ? "Open the Bucket" : form.saving ? "Saving…" : "Continue"}
           </button>
         </div>
       </div>

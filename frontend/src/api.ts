@@ -99,3 +99,62 @@ export const api = {
     request<SaveResponse>("/settings", "PUT", { values, clear }),
   test: (key: SettingKey, value?: string) => request<TestResult>(`/test/${key}`, "POST", { value: value ?? null }),
 };
+
+// ------------------------------------------------------------
+//  Bucket
+// ------------------------------------------------------------
+
+export type DesignState =
+  | "waiting"    // uploaded, waiting a few seconds for related files
+  | "analyzing"  // AI is reading it
+  | "ready"      // captioned and grouped, ready to review
+  | "scheduled"
+  | "posted"
+  | "rejected"
+  | "failed";    // couldn't be analyzed
+
+export interface BucketItem {
+  id: number;
+  name: string;
+  state: DesignState;
+  project: string | null;
+  project_id: number | null;
+  added: string;
+  source: "bucket" | "folder";
+}
+
+export interface BucketList {
+  items: BucketItem[];
+  busy: boolean;
+  waiting_seconds: number;
+}
+
+export interface UploadResult {
+  name: string;
+  result: "added" | "duplicate" | "rejected";
+  reason?: string;
+  id?: number;
+}
+
+export const bucketApi = {
+  list: () => request<BucketList>("/bucket"),
+  retry: (id: number) => request<BucketList>(`/bucket/${id}/retry`, "POST", {}),
+  remove: (id: number) => request<BucketList>(`/bucket/${id}`, "DELETE"),
+  thumb: (id: number) => `/api/designs/${id}/thumb`,
+
+  /** Uploads with progress (fetch can't report upload progress). */
+  upload(files: File[], onProgress: (fraction: number) => void): Promise<BucketList & { results: UploadResult[] }> {
+    return new Promise((resolve, reject) => {
+      const form = new FormData();
+      files.forEach(f => form.append("files", f, f.name));
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/bucket");
+      xhr.setRequestHeader("X-Postcraft", "1");
+      xhr.responseType = "json";
+      xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      xhr.onload = () => (xhr.status < 300 ? resolve(xhr.response) : reject(new ApiError(xhr.status, xhr.response)));
+      xhr.onerror = () => reject(new ApiError(0, null));
+      xhr.send(form);
+    });
+  },
+};

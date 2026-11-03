@@ -5,20 +5,31 @@
 # ============================================================
 
 import os
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from core import settings
+from web import bucket
 from web.checks import TESTS, run_test
 
 # Built interface (frontend/ → npm run build → web/dist)
 DIST_DIR = os.path.join(os.path.dirname(__file__), "dist")
 VERSION = "0.2.0"
 
-app = FastAPI(title="Postcraft", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app):
+    # Safe to repeat: main.py does this too, but the app may be started on its own
+    from core.tracker import init_db
+    settings.init()
+    init_db()
+    yield
+
+
+app = FastAPI(title="Postcraft", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 _ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
 
@@ -37,7 +48,12 @@ async def local_only(request: Request, call_next):
             origin_host = origin.split("://", 1)[-1].rsplit(":", 1)[0]
             if origin_host not in _ALLOWED_HOSTS:
                 return JSONResponse({"detail": "Forbidden"}, status_code=403)
-        if not (request.headers.get("content-type") or "").startswith("application/json"):
+        content_type = request.headers.get("content-type") or ""
+        if content_type.startswith("multipart/form-data"):
+            # Forms from other sites can send multipart without asking; they can't add this header
+            if request.headers.get("x-postcraft") != "1":
+                return JSONResponse({"detail": "Forbidden"}, status_code=403)
+        elif request.method != "DELETE" and not content_type.startswith("application/json"):
             return JSONResponse({"detail": "Expected JSON"}, status_code=415)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -134,6 +150,51 @@ def test_key(key: str, body: TestRequest):
     if key not in TESTS:
         raise HTTPException(status_code=404, detail="No test for this setting")
     return run_test(key, body.value)
+
+
+# ------------------------------------------------------------
+#  Bucket
+# ------------------------------------------------------------
+
+@app.get("/api/bucket")
+def bucket_list():
+    return bucket.list_items()
+
+
+@app.post("/api/bucket")
+async def bucket_upload(files: list[UploadFile] = File(...)):
+    if len(files) > bucket.MAX_FILES_PER_UPLOAD:
+        raise HTTPException(status_code=413, detail=f"Upload up to {bucket.MAX_FILES_PER_UPLOAD} files at a time")
+    results = []
+    for f in files:
+        data = await f.read(bucket.MAX_FILE_SIZE_BYTES + 1)
+        results.append(bucket.save_upload(f.filename or "design", data))
+    added = [r.pop("path") for r in results if r["result"] == "added"]
+    if added:
+        bucket.queue.add(added)
+    return {"results": results, **bucket.list_items()}
+
+
+@app.post("/api/bucket/{design_id}/retry")
+def bucket_retry(design_id: int):
+    if not bucket.retry(design_id):
+        raise HTTPException(status_code=409, detail="This design can't be retried")
+    return bucket.list_items()
+
+
+@app.delete("/api/bucket/{design_id}")
+def bucket_remove(design_id: int):
+    if not bucket.remove(design_id):
+        raise HTTPException(status_code=409, detail="Only designs that couldn't be analyzed can be removed")
+    return bucket.list_items()
+
+
+@app.get("/api/designs/{design_id}/thumb")
+def design_thumb(design_id: int):
+    path = bucket.thumbnail(design_id)
+    if not path:
+        raise HTTPException(status_code=404)
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
 
 # ------------------------------------------------------------

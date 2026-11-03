@@ -74,10 +74,17 @@ ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024
 
 
-def validate_file_path(file_path: str, watch_folder: str) -> tuple[bool, str]:
+def allowed_image_dirs() -> list[str]:
+    """Folders designs may come from: the Bucket, plus the watch folder if one is set."""
+    from config import BUCKET_DIR
+    from core import settings
+    return [d for d in (BUCKET_DIR, settings.get("WATCH_FOLDER")) if d]
+
+
+def validate_file_path(file_path: str, watch_folder: str | list[str]) -> tuple[bool, str]:
     """
     Validate that a file path:
-    - Is inside the allowed watch folder (no path traversal)
+    - Is inside an allowed folder (no path traversal)
     - Has an allowed extension
     - Is within the size limit
     - Does not contain null bytes or dangerous characters
@@ -88,15 +95,14 @@ def validate_file_path(file_path: str, watch_folder: str) -> tuple[bool, str]:
         if "\x00" in file_path:
             return False, "Null byte in path"
 
-        # Resolve both paths to absolute, canonical form
+        # Resolve paths to absolute, canonical form
         resolved = Path(file_path).resolve()
-        watch    = Path(watch_folder).resolve()
+        folders = [watch_folder] if isinstance(watch_folder, str) else watch_folder
+        allowed = [Path(f).resolve() for f in folders if f]
 
-        # Must be inside the watch folder
-        try:
-            resolved.relative_to(watch)
-        except ValueError:
-            return False, f"Path outside watch folder: {file_path}"
+        # Must be inside one of the allowed folders
+        if not any(resolved.is_relative_to(folder) for folder in allowed):
+            return False, f"Path outside allowed folders: {file_path}"
 
         # Must exist and be a file
         if not resolved.is_file():

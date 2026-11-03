@@ -153,6 +153,45 @@ def is_already_tracked(file_path):
         return False
 
 
+def get_unanalyzed_design_id(file_path):
+    """ID of a design that was added but never analyzed (upload queued, or analysis failed), else None."""
+    try:
+        file_hash = get_file_hash(file_path)
+        with db_conn() as conn:
+            row = conn.execute(
+                "SELECT id FROM designs WHERE file_hash = ? AND status = 'pending' AND ai_analysis IS NULL",
+                (file_hash,),
+            ).fetchone()
+        return row[0] if row else None
+    except Exception as e:
+        logger.warning("Error checking file: %s", e)
+        return None
+
+
+def find_design_by_hash(file_hash):
+    with db_conn(row_factory=sqlite3.Row) as conn:
+        row = conn.execute("SELECT id, file_name FROM designs WHERE file_hash = ?", (file_hash,)).fetchone()
+    return dict(row) if row else None
+
+
+def list_designs_with_projects(limit=200):
+    """Newest designs first, with their project's name and status (for the Bucket)."""
+    with db_conn(row_factory=sqlite3.Row) as conn:
+        rows = conn.execute("""
+            SELECT d.id, d.file_path, d.file_name, d.detected_at, d.status, d.ai_analysis IS NOT NULL AS analyzed,
+                   d.project_id, p.name AS project_name, p.status AS project_status
+            FROM designs d LEFT JOIN projects p ON p.id = d.project_id
+            ORDER BY d.detected_at DESC, d.id DESC
+            LIMIT ?
+        """, (limit,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def delete_design(design_id):
+    with db_conn() as conn:
+        conn.execute("DELETE FROM designs WHERE id = ?", (design_id,))
+
+
 def add_design(file_path):
     """Add a new design to the tracker with 'pending' status."""
     try:

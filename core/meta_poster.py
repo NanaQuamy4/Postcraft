@@ -586,7 +586,9 @@ def post_to_instagram(caption: str, hashtags: str, image_paths: list,
 def post_project(project_id: int, platforms: tuple = ("facebook", "instagram")) -> dict:
     """Post an approved project to selected platforms."""
     import sqlite3
-    from config import DATABASE_PATH, WATCH_FOLDER
+    from config import DATABASE_PATH
+    from core.security import allowed_image_dirs
+    image_dirs = allowed_image_dirs()
 
     creds      = get_creds()
     page_token = creds["page_token"]
@@ -623,7 +625,7 @@ def post_project(project_id: int, platforms: tuple = ("facebook", "instagram")) 
     image_paths = []
     for d in designs:
         path = d["file_path"]
-        valid, reason = validate_file_path(path, WATCH_FOLDER)
+        valid, reason = validate_file_path(path, image_dirs)
         if valid:
             image_paths.append(path)
         else:
@@ -638,7 +640,7 @@ def post_project(project_id: int, platforms: tuple = ("facebook", "instagram")) 
             image_paths = image_paths,
             page_token  = page_token,
             page_id     = page_id,
-            watch_folder= WATCH_FOLDER,
+            watch_folder= image_dirs,
         )
         results["facebook"] = fb_id
         results["facebook_fallback"] = fb_fallback
@@ -663,7 +665,7 @@ def post_project(project_id: int, platforms: tuple = ("facebook", "instagram")) 
                 image_paths = image_paths,
                 page_token  = page_token,
                 ig_id       = ig_id,
-                watch_folder= WATCH_FOLDER,
+                watch_folder= image_dirs,
             )
             results["instagram"] = ig_post_id
             if ig_post_id:

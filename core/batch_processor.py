@@ -1,5 +1,5 @@
 # ============================================================
-#  DESIGN AGENT — Batch Processor
+#  POSTCRAFT — Batch Processor
 #  Waits for related files to finish dropping, then groups them
 # ============================================================
 
@@ -16,6 +16,7 @@ from core.project_grouper import apply_grouping, print_project_summary
 from core.tracker import (
     add_design,
     get_designs_by_ids,
+    get_unanalyzed_design_id,
     get_ungrouped_recent,
     is_already_tracked,
     update_analysis,
@@ -46,13 +47,16 @@ def _process_single_design(file_path):
     """Analyze one design and save results. Returns design_id or None."""
     time.sleep(2)
 
-    if is_already_tracked(file_path):
-        logger.info("Already tracked, skipping: %s", os.path.basename(file_path))
-        return None
-
-    design_id = add_design(file_path)
+    # Bucket uploads are added on upload, and failed analyses can be retried:
+    # both are tracked but not analyzed yet, so carry on with them
+    design_id = get_unanalyzed_design_id(file_path)
     if design_id is None:
-        return None
+        if is_already_tracked(file_path):
+            logger.info("Already tracked, skipping: %s", os.path.basename(file_path))
+            return None
+        design_id = add_design(file_path)
+        if design_id is None:
+            return None
 
     result = analyze_design(file_path)
     if not result:

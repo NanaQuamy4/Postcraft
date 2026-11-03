@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { EmptyState, Layout } from "./components/Layout";
+import { Bucket } from "./pages/Bucket";
 import { Home } from "./pages/Home";
 import { isGroup } from "./pages/groups";
 import { Settings, SettingsGroupPage } from "./pages/Settings";
@@ -7,7 +8,6 @@ import { Setup } from "./pages/Setup";
 import { AppProvider, navigate, useApp, useHashRoute } from "./store";
 
 const SOON: Record<string, { title: string; text: string }> = {
-  bucket: { title: "Bucket", text: "Drag and drop finished designs here instead of using a folder. Postcraft will group and caption them for you." },
   review: { title: "Review", text: "Check each carousel, edit the captions for every platform, then approve, schedule or reject. This replaces the Telegram buttons." },
   calendar: { title: "Calendar", text: "See what's scheduled and what's been posted, with results for each post." },
 };
@@ -24,7 +24,8 @@ function Pages() {
   if (page === "setup" || needsSetup) return <main><Setup /></main>;
 
   let content;
-  if (page === "settings") content = isGroup(sub) ? <SettingsGroupPage key={sub} group={sub} /> : <Settings />;
+  if (page === "bucket") content = <Bucket />;
+  else if (page === "settings") content = isGroup(sub) ? <SettingsGroupPage key={sub} group={sub} /> : <Settings />;
   else if (SOON[page]) content = (
     <section className="page">
       <div className="page-head"><h1>{SOON[page].title}</h1></div>
@@ -33,7 +34,7 @@ function Pages() {
   );
   else content = <Home />;
 
-  return <Layout page={page in SOON || page === "settings" ? page : "home"}>{content}</Layout>;
+  return <Layout page={page in SOON || page === "settings" || page === "bucket" ? page : "home"}>{content}</Layout>;
 }
 
 function Unreachable({ failed }: { failed: boolean }) {

@@ -43,6 +43,8 @@ for _ in range(50):
         break
     except Exception:
         time.sleep(0.2)
+import atexit  # noqa: E402
+atexit.register(server.terminate)  # stop the server even if a step crashes
 
 
 def check(name, fn):
@@ -91,7 +93,9 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Continue").click()
     page.get_by_role("button", name="Skip for now").click()
     check("step 4 is done", lambda: expect(page.get_by_role("heading", name="You're set")).to_be_visible())
-    page.get_by_role("button", name="Open Postcraft").click()
+    page.get_by_role("button", name="Open the Bucket").click()
+    check("wizard ends on the Bucket", lambda: expect(page.get_by_role("heading", name="Bucket")).to_be_visible())
+    page.get_by_role("link", name="Home").first.click()
     check("Home shows the brand", lambda: expect(page.get_by_role("heading", name="Test Studio")).to_be_visible())
     check("Home shows the handle", lambda: expect(page.get_by_text("Graphic Designer · @teststudio")).to_be_visible())
     page.wait_for_timeout(400)
@@ -121,6 +125,48 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, "r-settings-light.png"))
     page.get_by_role("switch", name="Dark mode").click()
 
+    # ---- Bucket (real engine; the fake AI key makes analysis fail, which is what we check) ----
+    page.goto(BASE + "/#/settings/engine")
+    page.get_by_label("Group designs dropped within (seconds)").fill("1")
+    page.get_by_label("Also watch a folder on this computer").fill("")
+    page.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_role("status")).to_have_text("Saved")
+
+    from PIL import Image
+    img_dir = tempfile.mkdtemp(prefix="postcraft-imgs-")
+    images = []
+    for name, color in (("Flyer one.png", "red"), ("Flyer two.jpg", "navy")):
+        path = os.path.join(img_dir, name)
+        Image.new("RGB", (800, 1000), color).save(path)
+        images.append(path)
+    notes = os.path.join(img_dir, "notes.txt")
+    with open(notes, "w") as f:
+        f.write("not an image")
+
+    page.goto(BASE + "/#/bucket")
+    check("Bucket page opens", lambda: expect(page.get_by_role("heading", name="Bucket")).to_be_visible())
+    upload = page.locator("input[type=file]")
+    upload.set_input_files(images + [notes])
+    check("upload summary", lambda: expect(page.get_by_role("status")).to_have_text("2 added · 1 couldn't be added"))
+    check("Not added list explains why", lambda: expect(page.get_by_text("Not JPG, PNG or WEBP")).to_be_visible())
+    check("two tiles appear", lambda: expect(page.locator(".tile")).to_have_count(2))
+    check("tiles show progress", lambda: expect(page.locator(".tile .chip.busy").first).to_be_visible())
+    check("thumbnails load", lambda: page.wait_for_function(
+        "[...document.querySelectorAll('.tile img')].every(i => i.complete && i.naturalWidth > 0)", timeout=10000))
+    page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(SHOTS, "r-bucket-busy.png"))
+    check("failed analysis is shown", lambda: expect(page.get_by_text("Couldn't read")).to_have_count(2, timeout=90000))
+    page.screenshot(path=os.path.join(SHOTS, "r-bucket-failed.png"))
+    page.locator(".tile").first.get_by_role("button", name="Retry").click()
+    check("Retry queues it again", lambda: expect(page.locator(".tile .chip.busy")).to_have_count(1))
+    expect(page.get_by_text("Couldn't read")).to_have_count(2, timeout=90000)
+    page.get_by_role("tab", name="Problems").click()
+    check("Problems filter", lambda: expect(page.locator(".tile")).to_have_count(2))
+    page.locator(".tile").first.get_by_role("button", name="Remove").click()
+    check("Remove deletes it", lambda: expect(page.locator(".tile")).to_have_count(1))
+    upload.set_input_files(images)
+    check("duplicates are recognised", lambda: expect(page.get_by_role("status")).to_have_text("1 added · 1 already in Postcraft"))
+
     page.goto(BASE + "/#/settings/ai")
     page.get_by_role("button", name="Remove").click()
     check("Removing the only AI key sends you back to setup",
@@ -128,7 +174,6 @@ with sync_playwright() as p:
 
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(BASE + "/#/settings")
-    page.wait_for_timeout(300)
     page.wait_for_timeout(400)
     page.screenshot(path=os.path.join(SHOTS, "r-mobile.png"))
 
