@@ -13,7 +13,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+# POSTCRAFT_DATA_DIR moves the database and key elsewhere (servers, tests)
+DATA_DIR = os.getenv("POSTCRAFT_DATA_DIR") or os.path.join(BASE_DIR, "data")
 DATABASE_PATH = os.path.join(DATA_DIR, "posted.db")
 LOG_PATH = os.path.join(BASE_DIR, "logs", "agent.log")
 

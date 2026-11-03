@@ -1,15 +1,13 @@
-google-generativeai>=0.5.0
-watchdog>=4.0.0
-Pillow>=10.0.0
+# Engine
+google-genai>=1.0.0
 groq>=0.4.0
+Pillow>=10.0.0
 requests>=2.31.0
+watchdog>=4.0.0
 python-dotenv>=1.0.0
-
-# Telegram Bot
-requests>=2.31.0
-python-dotenv>=1.0.0
-
-# Security
-python-dotenv>=1.0.0
-requests>=2.31.0
 cryptography>=41.0.0
+
+# Interface
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.9
