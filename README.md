@@ -6,16 +6,18 @@ Finished designs in, ready posts out. Postcraft reads your flyers with AI, group
 
 ## Install
 
-1. Install **Python 3.11 or newer** from https://www.python.org/downloads/. During setup, tick **"Add Python to PATH"**.
-2. Open a terminal in this folder and run:
+Run **Postcraft-Setup.exe**. It installs Postcraft for your Windows account (no admin rights, no Python needed), adds it to the Start menu and desktop, and can start it when you sign in so scheduled posts go out whenever your PC is on.
 
-   ```
-   pip install -r requirements.txt
-   ```
+Postcraft then sits as an icon by the clock: click it to open Postcraft, right-click to switch off starting at sign-in or to quit.
 
-## Run
+Windows may show "Windows protected your PC" the first time, because the installer isn't code-signed yet. Click **More info → Run anyway**.
+
+## Run from the source code
+
+Needs Python 3.11 or newer:
 
 ```
+pip install -r requirements.txt
 python main.py
 ```
 
@@ -34,10 +36,11 @@ Everything can be changed later under **Settings**. You never need to edit code 
 | What | Where |
 |---|---|
 | Settings, designs and post history | `data/posted.db` |
+| Uploaded designs | `data/bucket/` |
 | Key that encrypts your saved API keys | `data/secret.key`. Keep it with the database: without it, saved keys can't be read |
 | Activity log | `logs/agent.log` |
 
-To move Postcraft to another computer, copy the whole `data` folder.
+The installed app keeps these under `%LOCALAPPDATA%\Postcraft`; running from source keeps them in this folder. Uninstalling leaves them in place. To move Postcraft to another computer, copy the whole `data` folder.
 
 Older installs that used a `.env` file still work: its values are copied into the app on first run.
 
@@ -63,4 +66,14 @@ npm run build    # writes web/dist; commit the result
 
 To add a setting, add it to `SCHEMA` in `core/settings.py` and to `SETTING_KEYS` in `frontend/src/api.ts`. It then appears in Settings automatically.
 
-Environment overrides: `POSTCRAFT_PORT` (default 8765), `POSTCRAFT_DATA_DIR` (default `./data`) and `POSTCRAFT_NO_BROWSER=1`.
+Building the installer needs Inno Setup (https://jrsoftware.org/isdl.php) as well:
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+```
+
+This builds the interface, `dist/Postcraft/Postcraft.exe` (PyInstaller, Python bundled) and `packaging/Output/Postcraft-Setup-<version>.exe`. When releasing, bump the version in `web/app.py`, `packaging/version_info.txt` and `packaging/postcraft.iss`.
+
+Tests: `python tests/test_projects.py`, `python tests/test_page_token.py` and `python tests/ui_smoke.py` (needs `pip install playwright`; uses the installed Edge).
+
+Environment overrides: `POSTCRAFT_PORT` (default 8765), `POSTCRAFT_HOME` (all of Postcraft's files), `POSTCRAFT_DATA_DIR` (just the data) and `POSTCRAFT_NO_BROWSER=1`.

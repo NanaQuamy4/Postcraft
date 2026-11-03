@@ -31,3 +31,8 @@ desktop.ini
 
 # ── Interface build tooling ──
 node_modules/
+
+# ── Installer build output ──
+build/
+dist/
+packaging/Output/

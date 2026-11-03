@@ -11,10 +11,7 @@ import threading
 import time
 import logging
 import webbrowser
-sys.path.insert(0, os.path.dirname(__file__))
-
-from dotenv import load_dotenv
-load_dotenv()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import uvicorn
 
@@ -71,34 +68,30 @@ def _port_in_use(port: int) -> bool:
         return s.connect_ex((HOST, port)) == 0
 
 
-def _open_browser_when_ready(server: uvicorn.Server, url: str):
+URL = f"http://{HOST}:{PORT}"
+
+
+def already_running() -> bool:
+    """Another Postcraft is already serving on this computer."""
+    return _port_in_use(PORT)
+
+
+def open_when_ready(server: uvicorn.Server):
     while not server.started:
         time.sleep(0.1)
-    print(f"🚀 Postcraft is running at {url}\n   Press Ctrl+C to stop.\n")
-    if os.getenv("POSTCRAFT_NO_BROWSER") != "1":
-        webbrowser.open(url)
+    webbrowser.open(URL)
 
 
-def main():
+def prepare() -> uvicorn.Server:
+    """Set everything up and start the engine. Returns the web server, not yet running."""
     # 1. Setup secure logging first — redacts secrets from all logs
     setup_secure_logging(LOG_PATH)
-
-    print("=" * 50)
-    print("  🎨 POSTCRAFT")
-    print("  Finished designs in, ready posts out")
-    print("=" * 50)
-
-    url = f"http://{HOST}:{PORT}"
-    if _port_in_use(PORT):
-        print(f"Postcraft already seems to be running. Opening {url}")
-        webbrowser.open(url)
-        return
 
     # 2. Load settings (imports any values still in .env on first run)
     settings.init()
 
     # 3. Run startup security checks
-    env_path = os.path.join(os.path.dirname(__file__), ".env")
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
     if not run_startup_checks(env_path, settings.get("WATCH_FOLDER")):
         print("❌ Critical security issues found. Please fix them and restart.")
         sys.exit(1)
@@ -106,21 +99,41 @@ def main():
     # 4. Initialise database
     init_db()
 
-    # 5. Engine in the background, interface in the foreground
+    # 5. Engine in the background
     if settings.missing_for_setup():
         print("👋 First run: finish the setup wizard in your browser.")
     threading.Thread(target=_start_engine, daemon=True).start()
 
     from web.app import app
-    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORT, log_level="warning"))
-    threading.Thread(target=_open_browser_when_ready, args=(server, url), daemon=True).start()
-    server.run()
+    return uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORT, log_level="warning", log_config=None))
 
+
+def shutdown():
     observer = _engine["observer"]
     if observer:
         observer.stop()
         observer.join()
     logger.info("Postcraft stopped")
+
+
+def main():
+    """Run from a terminal: python main.py (the installed app uses postcraft_app.py)."""
+    print("=" * 50)
+    print("  🎨 POSTCRAFT")
+    print("  Finished designs in, ready posts out")
+    print("=" * 50)
+
+    if already_running():
+        print(f"Postcraft already seems to be running. Opening {URL}")
+        webbrowser.open(URL)
+        return
+
+    server = prepare()
+    print(f"🚀 Postcraft is running at {URL}\n   Press Ctrl+C to stop.\n")
+    if os.getenv("POSTCRAFT_NO_BROWSER") != "1":
+        threading.Thread(target=open_when_ready, args=(server,), daemon=True).start()
+    server.run()
+    shutdown()
     print("\n👋 Postcraft stopped.")
 
 

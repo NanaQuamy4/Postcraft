@@ -19,7 +19,7 @@ from web.checks import TESTS, run_test
 
 # Built interface (frontend/ → npm run build → web/dist)
 DIST_DIR = os.path.join(os.path.dirname(__file__), "dist")
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 @asynccontextmanager
 async def lifespan(_app):
