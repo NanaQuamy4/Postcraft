@@ -14,7 +14,8 @@ from pydantic import BaseModel
 from core import settings
 from web.checks import TESTS, run_test
 
-STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+# Built interface (frontend/ → npm run build → web/dist)
+DIST_DIR = os.path.join(os.path.dirname(__file__), "dist")
 VERSION = "0.2.0"
 
 app = FastAPI(title="Postcraft", docs_url=None, redoc_url=None, openapi_url=None)
@@ -129,7 +130,9 @@ def test_key(key: str, body: TestRequest):
 #  Interface
 # ------------------------------------------------------------
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if os.path.isdir(os.path.join(DIST_DIR, "assets")):
+    app.mount("/assets", StaticFiles(directory=os.path.join(DIST_DIR, "assets")), name="assets")
+app.mount("/brand", StaticFiles(directory=os.path.join(DIST_DIR, "brand"), check_dir=False), name="brand")
 
 
 @app.get("/{path:path}", include_in_schema=False)
@@ -137,4 +140,8 @@ def index(path: str):
     # One page app: every non-API address loads the interface
     if path.startswith("api/"):
         raise HTTPException(status_code=404)
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"), headers={"Cache-Control": "no-cache"})
+    page = os.path.join(DIST_DIR, "index.html")
+    if not os.path.exists(page):
+        return JSONResponse({"detail": "Interface not built. Run: cd frontend && npm install && npm run build"},
+                            status_code=503)
+    return FileResponse(page, headers={"Cache-Control": "no-cache"})

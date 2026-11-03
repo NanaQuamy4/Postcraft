@@ -26,7 +26,7 @@ html { color-scheme: dark; }
 body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 a { color: var(--accent); }
-[data-theme="light"][data-accent="lime"] a { color: #4d6b00; }
+[data-theme="light"][data-accent="lime"] .help a { color: #4d6b00; }
 input, textarea, select {
   font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 11px 13px; width: 100%; outline: none;
@@ -158,5 +158,3 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
   .toast { bottom: 90px; }
   .row .chips { display: none; }
 }
-body.bare .sidebar, body.bare .bottom-nav { display: none; }
-body.bare .app { grid-template-columns: 1fr; }

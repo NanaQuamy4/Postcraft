@@ -28,3 +28,6 @@ desktop.ini
 .idea/
 *.suo
 *.user
+
+# ── Interface build tooling ──
+node_modules/
