@@ -23,25 +23,20 @@ logger = logging.getLogger(__name__)
 
 class Secrets:
     """
-    Single source of truth for all credentials.
-    Raises clearly if a required secret is missing.
-    Secrets are loaded once and cached — never logged.
+    Credentials, read from the settings store (core/settings.py).
+    Raises clearly if a required secret is missing. Never logged.
     """
     _cache: dict = {}
     _lock = threading.Lock()
 
     @classmethod
     def get(cls, key: str, required: bool = False) -> str:
-        with cls._lock:
-            if key not in cls._cache:
-                value = os.getenv(key, "")
-                cls._cache[key] = value
-            value = cls._cache[key]
-
+        from core import settings
+        value = settings.get_raw(key)
         if required and not value:
             raise EnvironmentError(
                 f"Required secret '{key}' is not set. "
-                f"Add it to your .env file."
+                f"Add it in Settings."
             )
         return value
 
@@ -51,9 +46,8 @@ class Secrets:
         auto-discovering or refreshing a credential mid-run), so the
         rest of the running process sees the new value without needing
         a restart."""
-        with cls._lock:
-            cls._cache[key] = value
-        os.environ[key] = value
+        from core import settings
+        settings.set(key, value)
 
     @classmethod
     def clear_cache(cls):
@@ -461,26 +455,23 @@ def run_startup_checks(env_path: str, watch_folder: str):
     """
     issues = []
 
-    # 1. Check .env exists
-    if not os.path.exists(env_path):
-        issues.append("❌ .env file not found")
-    else:
+    from core import settings
+
+    # 1. .env is optional now; if one exists, make sure it isn't exposed
+    if os.path.exists(env_path):
         check_env_file_permissions(env_path)
 
-    # 2. Check watch folder exists
-    if not os.path.exists(watch_folder):
-        issues.append(f"❌ Watch folder not found: {watch_folder}")
+    # 2. Watch folder is optional (the Bucket replaces it)
+    if watch_folder and not os.path.exists(watch_folder):
+        issues.append(f"⚠️  Watch folder not found: {watch_folder}")
 
-    # 3. Check required secrets are set
-    required = [
-        "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
-        "FACEBOOK_PAGE_TOKEN", "FACEBOOK_PAGE_ID",
-        "INSTAGRAM_BUSINESS_ID",
-    ]
-    for key in required:
-        val = os.getenv(key, "")
-        if not val:
-            issues.append(f"⚠️  Missing secret: {key}")
+    # 3. Setup basics, then posting credentials
+    for item in settings.missing_for_setup():
+        label = "an AI key" if item == "AI_KEY" else settings.SCHEMA_BY_KEY[item].label
+        issues.append(f"⚠️  Not set up yet: {label}")
+    for key in ("FACEBOOK_PAGE_TOKEN", "FACEBOOK_PAGE_ID", "INSTAGRAM_BUSINESS_ID"):
+        if not settings.is_set(key):
+            issues.append(f"⚠️  Missing: {settings.SCHEMA_BY_KEY[key].label} (needed to post)")
 
     # 4. Check data directory is not world-writable (Unix only)
     import platform

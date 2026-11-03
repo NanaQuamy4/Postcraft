@@ -24,7 +24,7 @@ REQUESTS_TIMEOUT = 30
 
 
 # ─────────────────────────────────────────────────────────────
-#  CREDENTIALS — loaded from .env only, never hardcoded
+#  CREDENTIALS — from the app settings, never hardcoded
 # ─────────────────────────────────────────────────────────────
 
 def get_creds() -> dict:
@@ -114,7 +114,7 @@ def ensure_token_fresh(refresh_margin_days: int = 7) -> str:
         logger.warning(
             "Facebook page token is invalid or expired and cannot be "
             "auto-refreshed. Generate a new token in Graph API Explorer "
-            "and update FACEBOOK_PAGE_TOKEN in .env."
+            "and update the Facebook Page token in Settings."
         )
         return token
 
@@ -162,27 +162,12 @@ def get_instagram_business_id(page_token: str, page_id: str) -> str | None:
 
 
 def _save_env_value(key: str, value: str):
-    """Update a single value in the .env file safely, and update the
-    live process's cached copy too, so the change takes effect
-    immediately instead of only after a restart."""
-    env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
+    """Save a discovered or refreshed credential in the app's settings.
+    Takes effect immediately, no restart needed."""
     try:
-        if os.path.exists(env_path):
-            with open(env_path, "r", encoding="utf-8") as f:
-                lines = f.readlines()
-            updated = False
-            for i, line in enumerate(lines):
-                if line.startswith(f"{key}="):
-                    lines[i] = f"{key}={value}\n"
-                    updated = True
-                    break
-            if not updated:
-                lines.append(f"{key}={value}\n")
-            with open(env_path, "w", encoding="utf-8") as f:
-                f.writelines(lines)
         Secrets.set(key, value)
     except Exception as e:
-        logger.warning("Could not update .env: %s", e)
+        logger.warning("Could not save %s: %s", key, e)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -512,7 +497,7 @@ def post_project(project_id: int, platforms: tuple = ("facebook", "instagram")) 
     page_id    = creds["page_id"]
 
     if not page_token:
-        logger.error("No FACEBOOK_PAGE_TOKEN set in .env")
+        logger.error("No Facebook Page token set — connect Facebook in Settings")
         return {"success": False, "error": "No page token"}
 
     # Load project

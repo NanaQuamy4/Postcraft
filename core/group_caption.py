@@ -160,8 +160,8 @@ def _try_gemini_text(prompt, api_key):
     if not api_key:
         return None, "No Gemini key"
     try:
-        from core.analyzer import gemini_client, gemini_generate
-        if not gemini_client:
+        from core.analyzer import get_gemini_client, gemini_generate
+        if not get_gemini_client():
             return None, "No Gemini key"
         response = gemini_generate(prompt)
         return json.loads(_clean_json(response.text)), None

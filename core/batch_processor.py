@@ -9,7 +9,7 @@ import threading
 import time
 import json
 
-from config import PROJECT_BATCH_WINDOW_SECONDS, PROJECT_GROUPING_LOOKBACK_MINUTES
+from core import settings
 from core.analyzer import analyze_design
 from core.output import print_design_result
 from core.project_grouper import apply_grouping, print_project_summary
@@ -116,7 +116,7 @@ def _process_batch_locked(file_paths, telegram_chat_id=None):
     if not batch_ids:
         return
 
-    lookback_designs = get_ungrouped_recent(PROJECT_GROUPING_LOOKBACK_MINUTES)
+    lookback_designs = get_ungrouped_recent(settings.get("PROJECT_GROUPING_LOOKBACK_MINUTES"))
     all_ids = list(dict.fromkeys(
         [d["id"] for d in lookback_designs] + batch_ids
     ))
@@ -144,7 +144,7 @@ class BatchProcessor:
     """Debounces folder drops so multi-file projects are grouped together."""
 
     def __init__(self, window_seconds=None, telegram_chat_id=None):
-        self._window = window_seconds or PROJECT_BATCH_WINDOW_SECONDS
+        self._window = window_seconds or settings.get("PROJECT_BATCH_WINDOW_SECONDS")
         self._lock = threading.Lock()
         self._pending = []
         self._timer = None

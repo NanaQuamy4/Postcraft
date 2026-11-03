@@ -9,7 +9,8 @@ import os
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
-from config import SUPPORTED_EXTENSIONS, PROJECT_BATCH_WINDOW_SECONDS, WATCH_FOLDER
+from config import SUPPORTED_EXTENSIONS
+from core import settings
 from core.batch_processor import BatchProcessor
 from core.tracker import is_already_tracked
 
@@ -46,8 +47,9 @@ class DesignHandler(FileSystemEventHandler):
 def scan_folder_for_new_designs(processor):
     """Pick up files already in the folder when the agent starts."""
     found = 0
-    for name in os.listdir(WATCH_FOLDER):
-        path = os.path.join(WATCH_FOLDER, name)
+    folder = settings.get("WATCH_FOLDER")
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
         ext = os.path.splitext(name)[1].lower()
         if ext not in SUPPORTED_EXTENSIONS or not os.path.isfile(path):
             continue
@@ -61,18 +63,21 @@ def scan_folder_for_new_designs(processor):
 
 
 def start_watcher(telegram_chat_id=None):
-    """Start watching the design folder."""
+    """Start watching the design folder. Returns the observer, or None if no folder is set."""
+    WATCH_FOLDER = settings.get("WATCH_FOLDER")
+    PROJECT_BATCH_WINDOW_SECONDS = settings.get("PROJECT_BATCH_WINDOW_SECONDS")
+    if not WATCH_FOLDER:
+        logger.info("No watch folder set — folder watching is off")
+        return None
     if not os.path.exists(WATCH_FOLDER):
-        print(f"❌ Folder not found: {WATCH_FOLDER}")
-        print("Please update WATCH_FOLDER in your .env file")
-        return
+        print(f"⚠️  Folder not found: {WATCH_FOLDER}")
+        print("   Change it in Settings → Engine, or leave it blank to use only the Bucket")
+        return None
 
-    print(f"\n🚀 Design Agent is running!")
     print(f"👀 Watching folder: {WATCH_FOLDER}")
     print(f"📂 Supported types: {', '.join(SUPPORTED_EXTENSIONS)}")
     print(f"📦 Batch window: {PROJECT_BATCH_WINDOW_SECONDS}s (groups related drops)")
-    print("Drop designs into the folder — multi-file projects will be grouped automatically.")
-    print("Press Ctrl+C to stop.\n")
+    print("Drop designs into the folder — multi-file projects will be grouped automatically.\n")
 
     logger.info("Watching folder: %s", WATCH_FOLDER)
 
@@ -81,14 +86,4 @@ def start_watcher(telegram_chat_id=None):
     observer = Observer()
     observer.schedule(event_handler, WATCH_FOLDER, recursive=False)
     observer.start()
-
-    try:
-        while True:
-            import time
-            time.sleep(1)
-    except KeyboardInterrupt:
-        observer.stop()
-        logger.info("Design Agent stopped")
-        print("\n👋 Design Agent stopped.")
-
-    observer.join()
+    return observer

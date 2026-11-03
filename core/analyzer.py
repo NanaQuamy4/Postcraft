@@ -13,26 +13,14 @@ import base64
 import json
 import logging
 import os
+import threading
 
 import google.genai as genai
 import requests
 from groq import Groq as GroqClient
 from PIL import Image
 
-from config import (
-    BRAND_LOCATION,
-    BRAND_NAME,
-    BRAND_NICHE,
-    BRAND_TONE,
-    TARGET_AUDIENCE,
-    GEMINI_API_KEY,
-    GROQ_API_KEY,
-    OPENROUTER_API_KEY,
-    GEMINI_MODELS,
-    GROQ_TEXT_MODEL,
-    GROQ_VISION_MODEL,
-    OPENROUTER_MODEL,
-)
+from core import settings
 from core.flyer_content import (
     designs_are_content_related,
     parse_flyer_content,
@@ -43,25 +31,51 @@ from core.tiktok_skill import TIKTOK_GROWTH_SKILL
 
 logger = logging.getLogger(__name__)
 
-# 60s per request: when Google is overloaded, calls can hang instead of failing
-gemini_client = (
-    genai.Client(api_key=GEMINI_API_KEY, http_options=genai.types.HttpOptions(timeout=60000))
-    if GEMINI_API_KEY else None
-)
+# Clients are rebuilt whenever the key changes in Settings, so a new key
+# works straight away without restarting the engine.
+_clients = {}
+_clients_lock = threading.Lock()
+
+
+def _cached_client(name, key, factory):
+    if not key:
+        return None
+    with _clients_lock:
+        cached = _clients.get(name)
+        if cached and cached[0] == key:
+            return cached[1]
+        client = factory(key)
+        _clients[name] = (key, client)
+        return client
+
+
+def get_gemini_client():
+    # 60s per request: when Google is overloaded, calls can hang instead of failing
+    return _cached_client(
+        "gemini", settings.get("GEMINI_API_KEY"),
+        lambda k: genai.Client(api_key=k, http_options=genai.types.HttpOptions(timeout=60000)),
+    )
+
+
+def get_groq_client():
+    # Extra retries: the SDK waits out free-tier per-minute limits when several designs arrive at once
+    return _cached_client("groq", settings.get("GROQ_API_KEY"), lambda k: GroqClient(api_key=k, max_retries=4))
 
 
 def gemini_generate(contents):
     """Try each model in GEMINI_MODEL (comma-separated) until one answers."""
+    client = get_gemini_client()
+    if not client:
+        raise RuntimeError("No Gemini key configured")
     last_error = None
-    for model in GEMINI_MODELS:
+    for model in settings.get("GEMINI_MODEL"):
         try:
-            return gemini_client.models.generate_content(model=model, contents=contents)
+            return client.models.generate_content(model=model, contents=contents)
         except Exception as e:
             logger.warning("Gemini model %s failed: %s", model, str(e)[:100])
             last_error = e
-    raise last_error
-# Extra retries: the SDK waits out free-tier per-minute limits when several designs arrive at once
-groq_client = GroqClient(api_key=GROQ_API_KEY, max_retries=4) if GROQ_API_KEY else None
+    raise last_error or RuntimeError("No Gemini models configured")
+
 
 IMAGE_MIME_TYPES = {
     ".jpg": "image/jpeg",
@@ -150,6 +164,8 @@ _CAPTION_FIELDS = """  "caption_instagram": "Instagram caption (150-250 chars): 
 
 
 def _prompt_header():
+    BRAND_NAME, BRAND_NICHE, BRAND_LOCATION, TARGET_AUDIENCE = (
+        settings.get(k) for k in ("BRAND_NAME", "BRAND_NICHE", "BRAND_LOCATION", "TARGET_AUDIENCE"))
     return f"""You are an elite social media strategist for a {BRAND_NICHE} brand called "{BRAND_NAME}" (home base: {BRAND_LOCATION}).
 You deeply understand how Instagram, TikTok, and Facebook algorithms rank and distribute content in 2025–2026.
 
@@ -161,6 +177,7 @@ flyer itself is about that place.
 
 
 def _strategy_rules():
+    BRAND_NAME, BRAND_TONE = settings.get("BRAND_NAME"), settings.get("BRAND_TONE")
     return f"""
 PLATFORM HASHTAG RULES — follow each platform's algorithm precisely:
 
@@ -278,7 +295,7 @@ def build_vision_message(file_path):
 
 def try_gemini(file_path):
     """Try analyzing with Google Gemini."""
-    if not gemini_client:
+    if not get_gemini_client():
         logger.warning("Gemini skipped: no API key configured")
         return None
 
@@ -297,6 +314,7 @@ def try_gemini(file_path):
 
 def try_groq(file_path):
     """Try analyzing with Groq vision model."""
+    groq_client = get_groq_client()
     if not groq_client:
         logger.warning("Groq skipped: no API key configured")
         return None
@@ -306,7 +324,7 @@ def try_groq(file_path):
     logger.info("Trying Groq (Primary)...")
     try:
         response = groq_client.chat.completions.create(
-            model=GROQ_VISION_MODEL,
+            model=settings.get("GROQ_VISION_MODEL"),
             messages=[{"role": "user", "content": [
                 {"type": "text", "text": get_extraction_prompt()},
                 {"type": "image_url", "image_url": {"url": image_data_url(file_path, max_size=1024)}},
@@ -319,7 +337,7 @@ def try_groq(file_path):
             return None
 
         response = groq_client.chat.completions.create(
-            model=GROQ_TEXT_MODEL,
+            model=settings.get("GROQ_TEXT_MODEL"),
             messages=[{"role": "user", "content": get_caption_prompt(facts)}],
             max_tokens=2500,
             reasoning_effort="low",  # free-tier TPM counts reserved output tokens too
@@ -336,6 +354,7 @@ def try_groq(file_path):
 
 def try_openrouter(file_path):
     """Try analyzing with OpenRouter vision model."""
+    OPENROUTER_API_KEY = settings.get("OPENROUTER_API_KEY")
     if not OPENROUTER_API_KEY:
         logger.warning("OpenRouter skipped: no API key configured")
         return None
@@ -349,7 +368,7 @@ def try_openrouter(file_path):
                 "HTTP-Referer": "designagent",
             },
             json={
-                "model": OPENROUTER_MODEL,
+                "model": settings.get("OPENROUTER_MODEL"),
                 "messages": [
                     {"role": "user", "content": build_vision_message(file_path)}
                 ],
@@ -402,6 +421,7 @@ def analyze_design(file_path):
 def _build_grouping_prompt(designs_meta):
     """Prompt for grouping — must READ flyer content, not filenames or drop timing."""
     meta_json = json.dumps(designs_meta, indent=2)
+    BRAND_NAME, BRAND_LOCATION = settings.get("BRAND_NAME"), settings.get("BRAND_LOCATION")
     return f"""
 You are a creative director reviewing design files for {BRAND_NAME} ({BRAND_LOCATION}).
 
@@ -503,11 +523,12 @@ def _designs_meta_for_grouping(designs):
 
 def _try_group_groq(designs):
     """Group by reading flyer content from all images."""
+    groq_client = get_groq_client()
     if not groq_client:
         return None
     try:
         response = groq_client.chat.completions.create(
-            model=GROQ_VISION_MODEL,
+            model=settings.get("GROQ_VISION_MODEL"),
             messages=[{"role": "user", "content": _labeled_images_content(designs)}],
             max_tokens=4096,
         )
@@ -519,7 +540,7 @@ def _try_group_groq(designs):
 
 def _try_group_gemini(designs):
     """Group by reading flyer content from all images."""
-    if not gemini_client:
+    if not get_gemini_client():
         return None
     try:
         contents = [_build_grouping_prompt(_designs_meta_for_grouping(designs))]

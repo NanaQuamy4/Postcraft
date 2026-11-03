@@ -142,10 +142,7 @@ def get_chat_id() -> int | None:
 
 
 def save_chat_id(chat_id: int) -> None:
-    cid_file = os.path.join(os.path.dirname(DATABASE_PATH), "telegram_chat_id.txt")
-    os.makedirs(os.path.dirname(cid_file), exist_ok=True)
-    with open(cid_file, "w", encoding="utf-8") as f:
-        f.write(str(chat_id))
+    Secrets.set("TELEGRAM_CHAT_ID", str(chat_id))
     logger.info("Chat ID saved")
 
 

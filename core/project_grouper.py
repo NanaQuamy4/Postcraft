@@ -24,9 +24,10 @@ def apply_grouping(designs):
     grouping = group_designs(designs)
 
     # Load API keys for caption generation
-    gemini_key  = os.getenv("GEMINI_API_KEY", "")
-    groq_key    = os.getenv("GROQ_API_KEY", "")
-    openrouter_key = os.getenv("OPENROUTER_API_KEY", "")
+    from core import settings
+    gemini_key  = settings.get("GEMINI_API_KEY")
+    groq_key    = settings.get("GROQ_API_KEY")
+    openrouter_key = settings.get("OPENROUTER_API_KEY")
 
     output = {
         "projects": [],
