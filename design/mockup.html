@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="lime">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postcraft — UI mockup</title>
+<link rel="icon" href="brand/postcraft-icon-small.svg">
+<style>
+  :root {
+    --radius-lg: 22px; --radius-md: 16px; --radius-sm: 12px;
+    --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #0b0b0c; --surface: #161618; --surface-2: #1f1f22; --line: #2a2a2e;
+    --text: #f4f4f5; --muted: #8e8e96; --chip: #232327;
+  }
+  [data-theme="light"] {
+    --bg: #f2f3f5; --surface: #ffffff; --surface-2: #f5f6f8; --line: #e6e7ea;
+    --text: #111114; --muted: #6b6d75; --chip: #eef0f3;
+  }
+  [data-accent="lime"]   { --accent: #d4ff3a; --on-accent: #111; }
+  [data-accent="blue"]   { --accent: #3b5bdb; --on-accent: #fff; }
+  [data-accent="orange"] { --accent: #ff6b2c; --on-accent: #fff; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; transition: background .2s, color .2s; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; width: 100%; outline: none; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+
+  /* ---------- layout ---------- */
+  .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .sidebar { padding: 24px 16px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 18px; letter-spacing: -.02em; padding: 0 10px 24px; }
+  .logo-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 800; }
+  .nav-btn { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: var(--radius-sm); color: var(--muted); font-weight: 500; width: 100%; text-align: left; }
+  .nav-btn:hover { background: var(--surface); color: var(--text); }
+  .nav-btn.active { background: var(--surface); color: var(--text); }
+  .nav-btn .badge { margin-left: auto; }
+  .nav-btn svg { width: 19px; height: 19px; flex: none; }
+  .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border-radius: var(--radius-md); }
+  .sidebar-foot .row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+  .swatches { display: flex; gap: 6px; }
+  .swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; }
+  .swatch.on { border-color: var(--text); }
+
+  main { padding: 28px 36px 60px; max-width: 1100px; width: 100%; }
+  .page { display: none; }
+  .page.active { display: block; animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; gap: 12px; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  h2 { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+
+  /* ---------- primitives ---------- */
+  .card { background: var(--surface); border-radius: var(--radius-lg); padding: 20px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; font-weight: 600; background: var(--chip); }
+  .btn:hover { filter: brightness(1.1); }
+  .btn-accent { background: var(--accent); color: var(--on-accent); }
+  .btn-ghost { background: transparent; border: 1px solid var(--line); }
+  .btn-danger { color: #ff5a5f; }
+  .btn-block { width: 100%; justify-content: center; padding: 14px; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 500; color: var(--muted); }
+  .chip.accent { background: var(--accent); color: var(--on-accent); }
+  .chip.ok::before, .chip.warn::before, .chip.busy::before { content: ""; width: 7px; height: 7px; border-radius: 50%; }
+  .chip.ok::before { background: #34c759; } .chip.warn::before { background: #ff9f0a; } .chip.busy::before { background: #0a84ff; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #ff453a; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab { padding: 7px 14px; border-radius: 999px; background: var(--chip); color: var(--muted); font-weight: 500; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+  .tab.active { background: var(--text); color: var(--bg); }
+
+  /* placeholder flyer art */
+  .art { border-radius: var(--radius-md); aspect-ratio: 4/5; position: relative; overflow: hidden; }
+  .art::after { content: attr(data-label); position: absolute; left: 12px; bottom: 10px; font-weight: 800; font-size: 15px; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.4); letter-spacing: -.01em; }
+  .a1 { background: radial-gradient(circle at 30% 20%, #ffb347, transparent 55%), linear-gradient(135deg, #6a11cb, #2575fc); }
+  .a2 { background: radial-gradient(circle at 70% 30%, #f9d423, transparent 50%), linear-gradient(160deg, #ff4e50, #8e0e00); }
+  .a3 { background: radial-gradient(circle at 20% 80%, #43e97b, transparent 50%), linear-gradient(135deg, #0f2027, #2c5364); }
+  .a4 { background: radial-gradient(circle at 80% 70%, #fbc2eb, transparent 50%), linear-gradient(135deg, #1d1d1f, #5b3a8a); }
+  .a5 { background: linear-gradient(145deg, #f7971e, #ffd200); }
+  .a6 { background: linear-gradient(145deg, #11998e, #38ef7d); }
+
+  /* ---------- Home: brand header + activity ---------- */
+  .brand-head { position: relative; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); margin-bottom: 22px; }
+  .cover { height: 120px; background: radial-gradient(circle at 20% 0%, var(--accent), transparent 60%), linear-gradient(120deg, #3a2a6e, #b65b2c 60%, #e9a15b); opacity: .9; }
+  .brand-body { padding: 0 22px 20px; display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+  .avatar { width: 84px; height: 84px; border-radius: 50%; border: 4px solid var(--surface); margin-top: -42px; background: linear-gradient(135deg, var(--accent), #ff6b2c); display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #111; position: relative; }
+  .avatar::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 14px; height: 14px; border-radius: 50%; background: #34c759; border: 3px solid var(--surface); }
+  .brand-info { flex: 1; min-width: 200px; padding-top: 12px; }
+  .brand-info h2 { font-size: 20px; }
+  .meta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; color: var(--muted); font-size: 13px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 14px; text-align: center; min-width: 92px; }
+  .stat b { display: block; font-size: 17px; }
+
+  .feed { display: flex; flex-direction: column; gap: 4px; }
+  .item { display: grid; grid-template-columns: 36px 1fr; gap: 14px; padding: 16px; border-radius: var(--radius-lg); position: relative; }
+  .item.hl { background: var(--surface); }
+  .item::before { content: ""; position: absolute; left: 33px; top: 54px; bottom: -6px; width: 1px; background: var(--line); }
+  .item:last-child::before { display: none; }
+  .item-icon { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; }
+  .item-icon svg { width: 18px; height: 18px; }
+  .ic-green { background: rgba(52,199,89,.15); color: #34c759; }
+  .ic-blue { background: rgba(10,132,255,.15); color: #0a84ff; }
+  .ic-pink { background: rgba(255,69,120,.15); color: #ff4578; }
+  .ic-amber { background: rgba(255,159,10,.15); color: #ff9f0a; }
+  .item-top { display: flex; justify-content: space-between; gap: 10px; }
+  .item-top .muted { white-space: nowrap; }
+  .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; max-width: 520px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quote { margin-top: 10px; padding: 12px 14px; background: var(--surface-2); border-radius: var(--radius-md); color: var(--muted); max-width: 520px; }
+  .metrics { display: flex; gap: 16px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+
+  /* ---------- Bucket ---------- */
+  .drop { border: 2px dashed var(--line); border-radius: var(--radius-lg); padding: 44px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: border-color .15s, background .15s; }
+  .drop.over { border-color: var(--accent); background: var(--surface); }
+  .drop-icon { width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-top: 22px; }
+  .tile { background: var(--surface); border-radius: var(--radius-lg); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .tile-foot { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 4px; gap: 6px; }
+  .tile-foot span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
+
+  /* ---------- Review ---------- */
+  .review { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .carousel { position: relative; }
+  .carousel .art { aspect-ratio: 4/5; }
+  .dots { display: flex; gap: 6px; justify-content: center; margin: 12px 0; }
+  .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--line); transition: width .2s; }
+  .dot.on { width: 22px; background: var(--accent); }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .strip .art { cursor: pointer; opacity: .55; aspect-ratio: 1; }
+  .strip .art.on { opacity: 1; outline: 2px solid var(--accent); outline-offset: 2px; }
+  .strip .art::after { display: none; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+  .counter { text-align: right; font-size: 12px; color: var(--muted); }
+  .slot { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-2); margin-bottom: 14px; }
+  .slot svg { width: 20px; height: 20px; color: var(--accent); }
+  .why { margin-bottom: 16px; }
+  .why summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .why p { margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+  /* ---------- Calendar ---------- */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+  .day { background: var(--surface); border-radius: var(--radius-md); padding: 12px; min-height: 160px; display: flex; flex-direction: column; gap: 8px; }
+  .day.today { outline: 2px solid var(--accent); }
+  .day-h { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .day-h b { color: var(--text); font-size: 16px; }
+  .post { display: flex; gap: 8px; align-items: center; background: var(--surface-2); border-radius: 10px; padding: 6px; font-size: 12px; }
+  .post .art { width: 30px; aspect-ratio: 1; border-radius: 7px; flex: none; }
+  .post .art::after { display: none; }
+
+  /* ---------- Settings (grouped list) ---------- */
+  .settings { max-width: 620px; display: flex; flex-direction: column; gap: 14px; }
+  .group { background: var(--surface); border-radius: var(--radius-lg); overflow: hidden; }
+  .group-title { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 6px 0; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 15px 18px; width: 100%; text-align: left; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row svg.ri { width: 19px; height: 19px; color: var(--muted); flex: none; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .val { color: var(--muted); font-size: 13px; }
+  .chev { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .toggle { width: 46px; height: 27px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+  .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { transform: translateX(19px); background: var(--on-accent); }
+
+  /* ---------- Setup wizard ---------- */
+  .wizard { max-width: 560px; margin: 0 auto; }
+  .steps { display: flex; gap: 6px; margin-bottom: 26px; }
+  .steps span { flex: 1; height: 5px; border-radius: 99px; background: var(--line); }
+  .steps span.on { background: var(--accent); }
+  .wiz-step { display: none; } .wiz-step.active { display: block; animation: fade .2s; }
+  .wiz-step h1 { margin-bottom: 6px; }
+  .wiz-step > p { color: var(--muted); margin-bottom: 22px; }
+  .key-row { display: flex; gap: 8px; }
+  .key-row input { flex: 1; }
+  .help { font-size: 12.5px; color: var(--muted); }
+  .help a { color: var(--accent); }
+  .connect { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--radius-md); background: var(--surface); margin-bottom: 10px; }
+  .connect .logo-sq { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; }
+  .wiz-nav { display: flex; justify-content: space-between; margin-top: 26px; }
+
+  /* ---------- mobile ---------- */
+  .bottom-nav { display: none; }
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    main { padding: 18px 16px 100px; }
+    .review { grid-template-columns: 1fr; }
+    .week { grid-template-columns: 1fr; }
+    .day { min-height: 0; }
+    .thumbs { grid-template-columns: repeat(4, 1fr); }
+    .bottom-nav { display: flex; justify-content: space-around; position: fixed; left: 12px; right: 12px; bottom: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 8px; z-index: 10; }
+    .bottom-nav button { width: 52px; height: 44px; border-radius: 16px; display: grid; place-items: center; color: var(--muted); position: relative; }
+    .bottom-nav button.active { background: var(--accent); color: var(--on-accent); }
+    .bottom-nav svg { width: 21px; height: 21px; }
+    .bottom-nav .badge { position: absolute; top: 2px; right: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-bucket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 1 2 2 1-2 1-1 2-1-2-2-1 2-1zM5 19 16 8"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ============ SIDEBAR (desktop) ============ -->
+  <aside class="sidebar">
+    <div class="logo"><img src="brand/postcraft-icon.svg" width="32" height="32" alt=""> <span><b style="font-weight:800">Post</b><span style="font-weight:400">craft</span></span></div>
+    <button class="nav-btn active" data-go="home"><svg><use href="#i-home"/></svg>Home</button>
+    <button class="nav-btn" data-go="bucket"><svg><use href="#i-bucket"/></svg>Bucket</button>
+    <button class="nav-btn" data-go="review"><svg><use href="#i-review"/></svg>Review <span class="badge">3</span></button>
+    <button class="nav-btn" data-go="calendar"><svg><use href="#i-cal"/></svg>Calendar</button>
+    <button class="nav-btn" data-go="settings"><svg><use href="#i-gear"/></svg>Settings</button>
+    <button class="nav-btn" data-go="setup"><svg><use href="#i-wand"/></svg>Setup wizard</button>
+
+    <div class="sidebar-foot">
+      <div class="row">Dark mode <button class="toggle on" id="themeToggle" aria-label="Toggle dark mode"></button></div>
+      <div class="row">Accent
+        <div class="swatches">
+          <button class="swatch on" data-accent="lime" style="background:#d4ff3a" aria-label="Lime"></button>
+          <button class="swatch" data-accent="blue" style="background:#3b5bdb" aria-label="Blue"></button>
+          <button class="swatch" data-accent="orange" style="background:#ff6b2c" aria-label="Orange"></button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ============ HOME ============ -->
+    <section class="page active" id="home">
+      <div class="brand-head">
+        <div class="cover"></div>
+        <div class="brand-body">
+          <div class="avatar">W</div>
+          <div class="brand-info">
+            <h2>willstudios_</h2>
+            <div class="muted">Graphic Designer · @willstudios_</div>
+            <div class="meta">
+              <span>📍 Kumasi, Ghana</span>
+              <span>🌍 Audience: Global</span>
+              <span class="chip ok">Engine running</span>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat"><b>3</b><span class="small muted">To review</span></div>
+            <div class="stat"><b>5</b><span class="small muted">Scheduled</span></div>
+            <div class="stat"><b>48</b><span class="small muted">Posted</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-head">
+        <h2>Activity</h2>
+        <div class="tabs">
+          <button class="tab active">All</button>
+          <button class="tab">Needs review <span class="badge">3</span></button>
+          <button class="tab">Scheduled</button>
+          <button class="tab">Posted</button>
+        </div>
+      </div>
+
+      <div class="feed">
+        <div class="item hl">
+          <div class="item-icon ic-blue"><svg><use href="#i-layers"/></svg></div>
+          <div>
+            <div class="item-top"><div><b>Grouped 4 flyers</b> into a carousel <b>“Kente Night 2026”</b></div><span class="muted small">2m</span></div>
+            <div class="muted small">Same event name, date and venue on every slide · confidence high</div>
+            <div class="thumbs">
+              <div class="art a1"></div><div class="art a2"></div><div class="art a3"></div><div class="art a4"></div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-accent" data-go="review">Review captions</button>
+              <button class="btn">Approve for 7:30 PM</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-icon ic-green"><svg><use href="#i-send"/></svg></div>
+          <div>
+            <div class="item-top"><div><b>Posted</b> “Bloom Café menu” to Instagram and Facebook</div><span class="muted small">5h</span></div>
+            <div class="quote">“A menu that sells before the waiter arrives. Warm cream base, one terracotta accent, prices set small so the dishes lead…”</div>
+            <div class="metrics"><span>♥ 214</span><span>💬 18</span><span>↗ 32 shares</span><span>🔖 41 saves</span></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-icon ic-amber"><svg><use href="#i-alert"/></svg></div>
+          <div>
+            <div class="item-top"><div><b>Groq model retired</b>, switched to Gemini automatically</div><span class="muted small">1d</span></div>
+            <div class="muted small">Captions still generated. Pick a new Groq model in Settings → AI providers.</div>
+            <div class="actions" style="margin-top:10px"><button class="btn btn-ghost" data-go="settings">Open settings</button></div>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-icon ic-pink"><svg><use href="#i-heart"/></svg></div>
+          <div>
+            <div class="item-top"><div><b>“Afro Fusion fest”</b> is still getting reach, so the next post waits until tomorrow</div><span class="muted small">1d</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BUCKET ============ -->
+    <section class="page" id="bucket">
+      <div class="page-head">
+        <div><h1>Bucket</h1><p class="muted">Drop finished designs here. The engine groups and captions them for you.</p></div>
+      </div>
+      <div class="drop" id="drop">
+        <div class="drop-icon"><svg width="26" height="26"><use href="#i-bucket"/></svg></div>
+        <h2>Drag &amp; drop flyers</h2>
+        <p class="muted">JPG, PNG or WEBP · drop a whole project at once to make a carousel</p>
+        <button class="btn btn-accent" style="margin-top:6px">Browse files</button>
+      </div>
+      <div class="page-head" style="margin-top:26px; margin-bottom:0">
+        <h2>Recent uploads</h2>
+        <div class="tabs"><button class="tab active">All</button><button class="tab">Processing</button><button class="tab">Ready</button></div>
+      </div>
+      <div class="grid">
+        <div class="tile"><div class="art a5" data-label="Gospel Fest"></div><div class="tile-foot"><span>gospel_fest.png</span><span class="chip busy">Analyzing</span></div></div>
+        <div class="tile"><div class="art a6" data-label="Gym Promo"></div><div class="tile-foot"><span>gym_promo_v2.jpg</span><span class="chip busy">Analyzing</span></div></div>
+        <div class="tile"><div class="art a1" data-label="Kente Night"></div><div class="tile-foot"><span>kente_01.png</span><span class="chip ok">Grouped</span></div></div>
+        <div class="tile"><div class="art a2" data-label="Kente Night"></div><div class="tile-foot"><span>kente_02.png</span><span class="chip ok">Grouped</span></div></div>
+        <div class="tile"><div class="art a3" data-label="Kente Night"></div><div class="tile-foot"><span>kente_03.png</span><span class="chip ok">Grouped</span></div></div>
+        <div class="tile"><div class="art a4" data-label="Bloom Café"></div><div class="tile-foot"><span>bloom_menu.jpg</span><span class="chip">Posted</span></div></div>
+      </div>
+    </section>
+
+    <!-- ============ REVIEW ============ -->
+    <section class="page" id="review">
+      <div class="page-head">
+        <div><h1>Kente Night 2026</h1><p class="muted">Event flyer · 4 slides · carousel</p></div>
+        <span class="chip warn">Awaiting approval</span>
+      </div>
+      <div class="review">
+        <div class="card carousel">
+          <div class="art a1" id="bigArt" data-label="Slide 1 · Main flyer"></div>
+          <div class="dots" id="dots"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="strip" id="strip">
+            <div class="art a1 on" data-c="a1" data-label="Slide 1 · Main flyer"></div>
+            <div class="art a2" data-c="a2" data-label="Slide 2 · Lineup"></div>
+            <div class="art a3" data-c="a3" data-label="Slide 3 · Tickets"></div>
+            <div class="art a4" data-c="a4" data-label="Slide 4 · Venue"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tabs" style="margin-bottom:16px">
+            <button class="tab active">Instagram</button><button class="tab">TikTok</button><button class="tab">Facebook</button>
+          </div>
+          <div class="field">
+            <label>Caption</label>
+            <textarea id="cap">Kente Night is back on 14 December, and the flyer had one job: make the date impossible to miss.
+
+Gold type on deep indigo, the kente pattern pulled into the border so it frames the lineup instead of fighting it. Swipe for the full set.
+
+Who are you bringing? 👇</textarea>
+            <div class="counter"><span id="count">0</span> / 2,200</div>
+          </div>
+          <div class="field">
+            <label>Hashtags</label>
+            <input value="#eventflyer #graphicdesign #posterdesign #flyerdesign #designinspiration">
+          </div>
+          <div class="slot">
+            <svg><use href="#i-clock"/></svg>
+            <div class="grow"><b>Today, 7:30 PM</b><div class="small muted">Next best slot</div></div>
+            <button class="btn btn-ghost">Change</button>
+          </div>
+          <details class="why">
+            <summary>Why this caption and time?</summary>
+            <p>Event carousels get saved and shared, so the caption leads with the date and ends with a question to bring in comments. 7:30 PM is your best recent slot, and the last post has finished getting reach.</p>
+          </details>
+          <div class="actions">
+            <button class="btn btn-accent" style="flex:1; justify-content:center">Approve &amp; schedule</button>
+            <button class="btn">Post now</button>
+            <button class="btn btn-danger">Reject</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CALENDAR ============ -->
+    <section class="page" id="calendar">
+      <div class="page-head">
+        <div><h1>Calendar</h1><p class="muted">3 – 9 November</p></div>
+        <div class="tabs"><button class="tab">Day</button><button class="tab active">Week</button><button class="tab">Month</button></div>
+      </div>
+      <div class="week">
+        <div class="day"><div class="day-h">Mon <b>3</b></div><div class="post"><div class="art a4"></div>Bloom Café<br>✓ posted</div></div>
+        <div class="day today"><div class="day-h">Tue <b>4</b></div><div class="post"><div class="art a1"></div>Kente Night<br>7:30 PM</div></div>
+        <div class="day"><div class="day-h">Wed <b>5</b></div></div>
+        <div class="day"><div class="day-h">Thu <b>6</b></div><div class="post"><div class="art a5"></div>Gospel Fest<br>6:00 PM</div></div>
+        <div class="day"><div class="day-h">Fri <b>7</b></div><div class="post"><div class="art a6"></div>Gym Promo<br>12:00 PM</div></div>
+        <div class="day"><div class="day-h">Sat <b>8</b></div><div class="post"><div class="art a2"></div>Afro Fusion<br>8:00 PM</div></div>
+        <div class="day"><div class="day-h">Sun <b>9</b></div></div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="page" id="settings">
+      <div class="page-head"><h1>Settings</h1></div>
+      <div class="settings">
+        <div class="group">
+          <button class="row"><div class="avatar" style="width:46px;height:46px;margin:0;border-width:0;font-size:18px">W</div>
+            <div class="grow"><b>willstudios_</b><div class="small muted">Brand profile · handles, niche, tone</div></div>
+            <svg class="chev"><use href="#i-chev"/></svg></button>
+        </div>
+
+        <div class="group-title">Engine</div>
+        <div class="group">
+          <button class="row"><svg class="ri"><use href="#i-key"/></svg><div class="grow">AI providers</div><span class="chip ok">Gemini</span><span class="chip ok">Groq</span><span class="chip">OpenRouter</span><svg class="chev"><use href="#i-chev"/></svg></button>
+          <button class="row"><svg class="ri"><use href="#i-globe"/></svg><div class="grow">Target audience</div><span class="val">Global</span><svg class="chev"><use href="#i-chev"/></svg></button>
+          <button class="row"><svg class="ri"><use href="#i-layers"/></svg><div class="grow">Group flyers dropped together</div><span class="val">within 12 s</span><svg class="chev"><use href="#i-chev"/></svg></button>
+          <div class="row"><svg class="ri"><use href="#i-folder"/></svg><div class="grow">Also watch a folder on this PC<div class="small muted">C:\Users\…\Designs</div></div><button class="toggle" aria-label="Watch folder"></button></div>
+        </div>
+
+        <div class="group-title">Posting</div>
+        <div class="group">
+          <button class="row"><svg class="ri"><use href="#i-link"/></svg><div class="grow">Connected accounts</div><span class="chip ok">Facebook</span><span class="chip ok">Instagram</span><span class="chip">TikTok</span><svg class="chev"><use href="#i-chev"/></svg></button>
+          <button class="row"><svg class="ri"><use href="#i-clock"/></svg><div class="grow">Best posting times</div><span class="val">Auto</span><svg class="chev"><use href="#i-chev"/></svg></button>
+          <div class="row"><svg class="ri"><use href="#i-review"/></svg><div class="grow">Ask me before every post</div><button class="toggle on" aria-label="Require approval"></button></div>
+        </div>
+
+        <div class="group-title">App</div>
+        <div class="group">
+          <div class="row"><svg class="ri"><use href="#i-bell"/></svg><div class="grow">Telegram alerts<div class="small muted">Optional · get notified on your phone</div></div><button class="toggle" aria-label="Telegram alerts"></button></div>
+          <div class="row"><svg class="ri"><use href="#i-moon"/></svg><div class="grow">Dark mode</div><button class="toggle on" data-theme-toggle aria-label="Dark mode"></button></div>
+        </div>
+
+        <button class="btn btn-accent btn-block">Save changes</button>
+      </div>
+    </section>
+
+    <!-- ============ SETUP WIZARD ============ -->
+    <section class="page" id="setup">
+      <div class="wizard">
+        <div class="steps" id="steps"><span class="on"></span><span></span><span></span><span></span></div>
+
+        <div class="wiz-step active">
+          <h1>Your brand</h1>
+          <p>This is how the agent writes about you. You can change it later in Settings.</p>
+          <div class="field"><label>Brand name</label><input placeholder="e.g. willstudios_"></div>
+          <div class="field"><label>What you do</label><input placeholder="e.g. Graphic Designer"></div>
+          <div class="field"><label>Instagram handle</label><input placeholder="@yourhandle"></div>
+          <div class="field"><label>Who should your posts reach?</label>
+            <select><option>Worldwide</option><option>My country</option><option>A specific region…</option></select></div>
+        </div>
+
+        <div class="wiz-step">
+          <h1>AI keys</h1>
+          <p>The agent reads your designs with AI. Add at least one key. Gemini has a free tier.</p>
+          <div class="field"><label>Google Gemini key</label>
+            <div class="key-row"><input type="password" placeholder="Paste key"><button class="btn">Test</button></div>
+            <span class="help">Get one free at <a href="#">aistudio.google.com/apikey</a></span></div>
+          <div class="field"><label>Groq key <span class="muted">(backup)</span></label>
+            <div class="key-row"><input type="password" placeholder="Optional"><button class="btn">Test</button></div></div>
+          <div class="field"><label>OpenRouter key <span class="muted">(backup)</span></label>
+            <div class="key-row"><input type="password" placeholder="Optional"><button class="btn">Test</button></div></div>
+        </div>
+
+        <div class="wiz-step">
+          <h1>Connect your accounts</h1>
+          <p>Sign in once and the agent can post for you. Nothing is posted without your approval.</p>
+          <div class="connect"><div class="logo-sq" style="background:#1877f2">f</div><div class="grow"><b>Facebook Page</b><div class="small muted">Needed for Instagram too</div></div><button class="btn btn-accent">Connect</button></div>
+          <div class="connect"><div class="logo-sq" style="background:linear-gradient(45deg,#f9a825,#e91e63,#7b1fa2)">IG</div><div class="grow"><b>Instagram Business</b><div class="small muted">Found automatically after Facebook</div></div><span class="chip">Waiting</span></div>
+          <div class="connect"><div class="logo-sq" style="background:#111">♪</div><div class="grow"><b>TikTok</b><div class="small muted">Captions only for now</div></div><span class="chip">Later</span></div>
+        </div>
+
+        <div class="wiz-step">
+          <h1>You're set 🎉</h1>
+          <p>Drop your first designs in the Bucket and they'll show up in Review with captions ready.</p>
+          <div class="card" style="display:flex; gap:14px; align-items:center">
+            <div class="drop-icon"><svg width="26" height="26"><use href="#i-bucket"/></svg></div>
+            <div class="grow"><b>Open the Bucket</b><div class="small muted">Tip: drop all the slides of one project together</div></div>
+          </div>
+        </div>
+
+        <div class="wiz-nav">
+          <button class="btn btn-ghost" id="back">Back</button>
+          <button class="btn btn-accent" id="next">Continue</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ BOTTOM NAV (mobile) ============ -->
+<nav class="bottom-nav">
+  <button class="active" data-go="home" aria-label="Home"><svg><use href="#i-home"/></svg></button>
+  <button data-go="bucket" aria-label="Bucket"><svg><use href="#i-bucket"/></svg></button>
+  <button data-go="review" aria-label="Review"><svg><use href="#i-review"/></svg><span class="badge">3</span></button>
+  <button data-go="calendar" aria-label="Calendar"><svg><use href="#i-cal"/></svg></button>
+  <button data-go="settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+</nav>
+
+<script>
+  const root = document.documentElement;
+
+  // Page navigation
+  function go(id) {
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === id));
+    document.querySelectorAll("[data-go]").forEach(b => {
+      if (b.classList.contains("nav-btn") || b.closest(".bottom-nav")) b.classList.toggle("active", b.dataset.go === id);
+    });
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+
+  // Theme + accent
+  function setTheme(dark) {
+    root.dataset.theme = dark ? "dark" : "light";
+    document.querySelectorAll("#themeToggle, [data-theme-toggle]").forEach(t => t.classList.toggle("on", dark));
+  }
+  document.querySelectorAll("#themeToggle, [data-theme-toggle]").forEach(t =>
+    t.addEventListener("click", () => setTheme(root.dataset.theme !== "dark")));
+  document.querySelectorAll(".swatch").forEach(s => s.addEventListener("click", () => {
+    root.dataset.accent = s.dataset.accent;
+    document.querySelectorAll(".swatch").forEach(x => x.classList.toggle("on", x === s));
+  }));
+
+  // Generic toggles and tabs
+  document.querySelectorAll(".toggle:not(#themeToggle):not([data-theme-toggle])").forEach(t =>
+    t.addEventListener("click", () => t.classList.toggle("on")));
+  document.querySelectorAll(".tabs").forEach(group => group.querySelectorAll(".tab").forEach(tab =>
+    tab.addEventListener("click", () => {
+      group.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === tab));
+    })));
+
+  // Carousel strip
+  const big = document.getElementById("bigArt");
+  const thumbs = [...document.querySelectorAll("#strip .art")];
+  const dots = [...document.querySelectorAll("#dots .dot")];
+  thumbs.forEach((t, i) => t.addEventListener("click", () => {
+    big.className = "art " + t.dataset.c;
+    big.dataset.label = t.dataset.label;
+    thumbs.forEach(x => x.classList.toggle("on", x === t));
+    dots.forEach((d, j) => d.classList.toggle("on", j === i));
+  }));
+
+  // Caption counter
+  const cap = document.getElementById("cap"), count = document.getElementById("count");
+  const updateCount = () => count.textContent = cap.value.length;
+  cap.addEventListener("input", updateCount); updateCount();
+
+  // Drop zone highlight
+  const drop = document.getElementById("drop");
+  ["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+
+  // Wizard steps
+  let step = 0;
+  const steps = [...document.querySelectorAll(".wiz-step")];
+  const bars = [...document.querySelectorAll("#steps span")];
+  const next = document.getElementById("next"), back = document.getElementById("back");
+  function showStep() {
+    steps.forEach((s, i) => s.classList.toggle("active", i === step));
+    bars.forEach((b, i) => b.classList.toggle("on", i <= step));
+    back.style.visibility = step === 0 ? "hidden" : "visible";
+    next.textContent = step === steps.length - 1 ? "Open the app" : "Continue";
+  }
+  next.addEventListener("click", () => { if (step < steps.length - 1) { step++; showStep(); } else go("home"); });
+  back.addEventListener("click", () => { if (step > 0) { step--; showStep(); } });
+  showStep();
+</script>
+</body>
+</html>

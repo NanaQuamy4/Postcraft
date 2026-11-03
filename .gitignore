@@ -1,0 +1,30 @@
+# ── NEVER commit these ──
+.env
+*.db
+*.log
+logs/
+data/
+telegram_chat_id.txt
+
+# ── Python cache ──
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environments ──
+venv/
+env/
+.venv/
+
+# ── OS files ──
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDE files ──
+.vscode/settings.json
+.idea/
+*.suo
+*.user
