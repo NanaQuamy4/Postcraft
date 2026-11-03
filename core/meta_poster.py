@@ -202,7 +202,7 @@ def ensure_token_fresh(refresh_margin_days: int = 7) -> str:
         logger.warning(
             "Facebook page token is invalid or expired and cannot be "
             "auto-refreshed. Generate a new token in Graph API Explorer "
-            "and update the Facebook Page token in Settings."
+            "and paste a new Facebook token in Settings."
         )
         return token
 

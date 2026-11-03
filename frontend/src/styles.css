@@ -297,3 +297,15 @@ input:disabled, textarea:disabled { opacity: .7; }
 }
 .tile-link { text-decoration: none; color: inherit; }
 .tile-link:hover { outline: 1px solid var(--accent); }
+
+/* ---------- "Where to get this" on settings fields ---------- */
+.field label { display: flex; align-items: center; gap: 8px; }
+.optional { font-size: 11px; font-weight: 500; color: var(--muted); background: var(--chip); padding: 2px 8px; border-radius: 99px; }
+.field > .help { margin-top: -2px; }
+.get-it { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 2px; }
+.btn-small { padding: 6px 12px; font-size: 12.5px; text-decoration: none; }
+a.btn-ghost { color: var(--text); }
+.how-to { width: 100%; font-size: 13px; }
+.how-to summary { cursor: pointer; color: var(--muted); font-weight: 500; }
+.how-to summary:hover { color: var(--text); }
+.how-to ol { margin: 10px 0 2px; padding: 12px 14px 12px 32px; background: var(--surface-2); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }

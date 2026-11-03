@@ -139,6 +139,14 @@ def update_settings(body: SettingsUpdate):
         if message != "Already a Page token.":
             notices.append(message)
 
+    # Start Telegram alerts now rather than at the next restart
+    if to_save.get("TELEGRAM_BOT_TOKEN"):
+        import threading
+        from core.telegram_bot import get_chat_id, start_bot
+        if not get_chat_id():
+            notices.append("Now open your bot in Telegram and send /start to link it.")
+        threading.Thread(target=start_bot, daemon=True).start()
+
     return {"saved": sorted(to_save) + sorted(body.clear), "needs_setup": settings.missing_for_setup(),
             "notices": notices}
 

@@ -73,7 +73,8 @@ export function SettingField({ item, value, onChange, error, autoFocus }: FieldP
 
   return (
     <div className={`field${error ? " has-error" : ""}`}>
-      <label htmlFor={id}>{item.label}</label>
+      <label htmlFor={id}>{item.label}{item.optional && <span className="optional">Optional</span>}</label>
+      {item.help && <HelpText text={item.help} />}
       {testable ? (
         <div className="key-row">
           {input}
@@ -87,7 +88,21 @@ export function SettingField({ item, value, onChange, error, autoFocus }: FieldP
           <Icon name="check" /> Saved ({item.value}) · <button type="button" onClick={remove}>Remove</button>
         </div>
       )}
-      {item.help && <HelpText text={item.help} />}
+      {(item.link || item.steps.length > 0) && (
+        <div className="get-it">
+          {item.link && (
+            <a className="btn btn-ghost btn-small" href={item.link} target="_blank" rel="noopener noreferrer">
+              {item.link_label || "Where to get this"} ↗
+            </a>
+          )}
+          {item.steps.length > 0 && (
+            <details className="how-to">
+              <summary>How to get this</summary>
+              <ol>{item.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+            </details>
+          )}
+        </div>
+      )}
       {result && (
         <div className={`test-result ${result.ok ? "ok" : "bad"}`}>
           <Icon name={result.ok ? "check" : "x"} /><span>{result.message}</span>

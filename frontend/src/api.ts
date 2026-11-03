@@ -30,6 +30,12 @@ export interface SettingItem {
   /** Masked for secrets ("abcd••••wxyz"), the real value otherwise. */
   value: string;
   default: string;
+  /** Where to get it, shown as a button */
+  link: string;
+  link_label: string;
+  /** "How to get this", as numbered steps */
+  steps: string[];
+  optional: boolean;
 }
 
 export interface Status {

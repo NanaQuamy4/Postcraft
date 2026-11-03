@@ -76,6 +76,14 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Continue").click()
     check("step 2 is AI keys", lambda: expect(page.get_by_role("heading", name="AI keys")).to_be_visible())
 
+    gemini_link = page.get_by_role("link", name="Get a free Gemini key")
+    check("AI step links to where to get a key",
+          lambda: expect(gemini_link).to_have_attribute("href", "https://aistudio.google.com/apikey"))
+    check("key link opens in a new tab", lambda: expect(gemini_link).to_have_attribute("target", "_blank"))
+    gemini_field = page.locator(".field", has=page.get_by_label("Google Gemini key"))
+    gemini_field.get_by_text("How to get this").click()
+    check("How to get this shows steps", lambda: expect(gemini_field.locator(".how-to li").nth(1)).to_contain_text("Create API key"))
+    check("optional fields are marked", lambda: expect(page.locator(".field", has=page.get_by_label("Groq key")).locator(".optional")).to_be_visible())
     page.get_by_role("button", name="Continue").click()
     check("no AI key is blocked", lambda: expect(page.get_by_text("Add at least one AI key to continue")).to_be_visible())
 
@@ -91,8 +99,13 @@ with sync_playwright() as p:
     check("Back returns to AI keys with key saved",
           lambda: expect(page.get_by_text("Saved (gsk_")).to_be_visible())
     page.get_by_role("button", name="Continue").click()
+    check("Facebook step starts with the app ID", lambda: expect(page.locator(".field label").first).to_contain_text("Meta app ID"))
+    check("token field links to Graph API Explorer", lambda: expect(page.get_by_role("link", name="Open Graph API Explorer")).to_be_visible())
     page.get_by_role("button", name="Skip for now").click()
-    check("step 4 is done", lambda: expect(page.get_by_role("heading", name="You're set")).to_be_visible())
+    check("Telegram step is offered", lambda: expect(page.get_by_role("heading", name="Phone alerts (optional)")).to_be_visible())
+    check("Telegram step links to BotFather", lambda: expect(page.get_by_role("link", name="Open BotFather in Telegram")).to_have_attribute("href", "https://t.me/BotFather"))
+    page.get_by_role("button", name="Skip for now").click()
+    check("last step is done", lambda: expect(page.get_by_role("heading", name="You're set")).to_be_visible())
     page.get_by_role("button", name="Open the Bucket").click()
     check("wizard ends on the Bucket", lambda: expect(page.get_by_role("heading", name="Bucket")).to_be_visible())
     page.get_by_role("link", name="Home").first.click()

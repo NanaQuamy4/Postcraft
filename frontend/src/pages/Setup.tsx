@@ -25,16 +25,22 @@ const STEPS: Step[] = [
   },
   {
     title: "AI keys",
-    lead: "Postcraft reads your designs with AI. Add at least one key. Gemini has a free tier.",
+    lead: "Postcraft reads your designs with AI. You need at least one key. Gemini is free and takes about a minute: click the button under it to get one.",
     keys: AI_KEYS,
     check: (v, isSaved) =>
       AI_KEYS.some(k => v[k].trim() || isSaved(k)) ? null : { GEMINI_API_KEY: "Add at least one AI key to continue" },
   },
   {
     title: "Connect Facebook & Instagram",
-    lead: "Add these to let Postcraft post for you. Nothing is posted without your approval. You can skip this and add them later.",
-    note: "You'll find these in your Meta developer app at developers.facebook.com. A one-click Facebook sign-in will replace these fields in a later version.",
-    keys: ["FACEBOOK_PAGE_ID", "FACEBOOK_PAGE_TOKEN", "META_APP_ID", "META_APP_SECRET", "IMGBB_API_KEY"],
+    lead: "This lets Postcraft post for you and read how your posts do. Nothing is posted without your approval. It takes about 10 minutes the first time; you can skip it and come back from Settings.",
+    note: "You'll need a Facebook Page, and an Instagram professional account linked to it. Fill these in from top to bottom: each field has a button that opens the right page and steps for what to click. A one-click Facebook sign-in will replace this in a later version.",
+    keys: ["META_APP_ID", "META_APP_SECRET", "FACEBOOK_PAGE_TOKEN", "FACEBOOK_PAGE_ID", "IMGBB_API_KEY"],
+    skippable: true,
+  },
+  {
+    title: "Phone alerts (optional)",
+    lead: "Get a Telegram message when posts are ready, with Approve and Reject buttons for when you're away from your computer. Everything else happens in Postcraft.",
+    keys: ["TELEGRAM_BOT_TOKEN"],
     skippable: true,
   },
   {

@@ -36,7 +36,17 @@ class Setting:
     default: str = ""
     secret: bool = False
     kind: str = "text"      # text | int | list (comma-separated)
-    help: str = ""
+    help: str = ""          # one line under the field: what it's for
+    link: str = ""          # where to get it (shown as a button)
+    link_label: str = ""
+    steps: tuple = ()       # "How to get this", shown as numbered steps
+    optional: bool = False
+
+
+# Permissions Postcraft needs on the Facebook token: posting, reading results
+META_PERMISSIONS = ("pages_show_list, pages_read_engagement, pages_manage_posts, pages_read_user_content, "
+                    "read_insights, instagram_basic, instagram_content_publish, instagram_manage_insights, "
+                    "business_management")
 
 
 # ------------------------------------------------------------
@@ -46,48 +56,113 @@ class Setting:
 # ------------------------------------------------------------
 SCHEMA = [
     # Brand
-    Setting("BRAND_NAME", "brand", "Brand name"),
-    Setting("BRAND_NICHE", "brand", "What you do", "Graphic Designer"),
-    Setting("BRAND_LOCATION", "brand", "Home base", help="City and country, e.g. Kumasi, Ghana"),
-    Setting("BRAND_INSTAGRAM", "brand", "Instagram handle", help="e.g. @yourhandle"),
-    Setting("BRAND_TIKTOK", "brand", "TikTok handle"),
-    Setting("BRAND_FACEBOOK", "brand", "Facebook Page name"),
-    Setting("BRAND_TONE", "brand", "Tone of voice", "creative, professional, engaging"),
+    Setting("BRAND_NAME", "brand", "Brand name",
+            help="The name you post under, as people know you. e.g. willstudios_"),
+    Setting("BRAND_NICHE", "brand", "What you do", "Graphic Designer",
+            help="Shapes how captions describe your work. e.g. Graphic Designer, Brand Designer, Illustrator"),
+    Setting("BRAND_LOCATION", "brand", "Home base", optional=True,
+            help="City and country, e.g. Kumasi, Ghana. Only used when a flyer is about that place"),
+    Setting("BRAND_INSTAGRAM", "brand", "Instagram handle", optional=True, help="e.g. @yourhandle"),
+    Setting("BRAND_TIKTOK", "brand", "TikTok handle", optional=True, help="e.g. @yourhandle"),
+    Setting("BRAND_FACEBOOK", "brand", "Facebook Page name", optional=True),
+    Setting("BRAND_TONE", "brand", "Tone of voice", "creative, professional, engaging",
+            help="A few words for how your captions should sound. e.g. bold, playful, warm"),
     Setting("TARGET_AUDIENCE", "brand", "Who your posts should reach",
-            "Global — the worldwide design community and potential clients in any country"),
+            "Global — the worldwide design community and potential clients in any country",
+            help='Leave as Global for worldwide reach, or narrow it, e.g. "Small businesses in the UK"'),
 
     # AI providers
     Setting("GEMINI_API_KEY", "ai", "Google Gemini key", secret=True,
-            help="Free key at https://aistudio.google.com/apikey"),
-    Setting("GROQ_API_KEY", "ai", "Groq key", secret=True, help="Backup provider"),
-    Setting("OPENROUTER_API_KEY", "ai", "OpenRouter key", secret=True, help="Backup provider"),
+            help="Free. Reads your designs and writes captions. Recommended as your first key",
+            link="https://aistudio.google.com/apikey", link_label="Get a free Gemini key",
+            steps=("Open Google AI Studio with the button above and sign in with your Google account.",
+                   "Click Create API key. If asked, pick or create a project; any name is fine.",
+                   "Copy the key and paste it here.",
+                   "Click Test to check it works.")),
+    Setting("GROQ_API_KEY", "ai", "Groq key", secret=True, optional=True,
+            help="Free backup. If one AI service is busy, Postcraft tries the next",
+            link="https://console.groq.com/keys", link_label="Get a free Groq key",
+            steps=("Open the Groq console with the button above and sign up or sign in.",
+                   "Click Create API Key and name it Postcraft.",
+                   "Copy the key straight away (it starts with gsk_). Groq only shows it once.",
+                   "Paste it here and click Test.")),
+    Setting("OPENROUTER_API_KEY", "ai", "OpenRouter key", secret=True, optional=True,
+            help="Optional second backup. Most models on OpenRouter need a few dollars of credit",
+            link="https://openrouter.ai/settings/keys", link_label="Get an OpenRouter key",
+            steps=("Open OpenRouter with the button above and sign in.",
+                   "Click Create Key, name it Postcraft, and copy the key (it starts with sk-or-).",
+                   "Paste it here and click Test.")),
     Setting("GEMINI_MODEL", "ai", "Gemini models", "gemini-flash-lite-latest,gemini-flash-latest",
-            kind="list", help="Tried in order until one answers"),
+            kind="list", help="Tried in order until one answers. Only change this if Test says a model is gone",
+            link="https://ai.google.dev/gemini-api/docs/models", link_label="See Gemini models"),
     Setting("GROQ_VISION_MODEL", "ai", "Groq vision model", "qwen/qwen3.8-27b",
-            help="Must accept images. List: https://console.groq.com/docs/models"),
-    Setting("GROQ_TEXT_MODEL", "ai", "Groq text model", "openai/gpt-oss-120b"),
-    Setting("OPENROUTER_MODEL", "ai", "OpenRouter model", "google/gemini-2.5-flash"),
+            help="Must be a model that can read images",
+            link="https://console.groq.com/docs/models", link_label="See Groq models"),
+    Setting("GROQ_TEXT_MODEL", "ai", "Groq text model", "openai/gpt-oss-120b",
+            link="https://console.groq.com/docs/models", link_label="See Groq models"),
+    Setting("OPENROUTER_MODEL", "ai", "OpenRouter model", "google/gemini-2.5-flash",
+            link="https://openrouter.ai/models", link_label="See OpenRouter models"),
 
     # Posting (Meta)
-    Setting("META_APP_ID", "meta", "Meta app ID"),
-    Setting("META_APP_SECRET", "meta", "Meta app secret", secret=True),
-    Setting("FACEBOOK_PAGE_ID", "meta", "Facebook Page ID"),
-    Setting("FACEBOOK_PAGE_TOKEN", "meta", "Facebook Page token", secret=True),
-    Setting("INSTAGRAM_BUSINESS_ID", "meta", "Instagram Business ID",
-            help="Found automatically from your Facebook Page"),
+    Setting("META_APP_ID", "meta", "Meta app ID",
+            help="Your Meta developer app. Lets Postcraft keep your Facebook connection from expiring",
+            link="https://developers.facebook.com/apps", link_label="Open your Meta apps",
+            steps=("Open Meta for Developers with the button above and sign in with the Facebook account that runs your Page.",
+                   "Click Create app. Choose Other, then Business, and give it any name, e.g. Postcraft for your brand.",
+                   "In the app, add the products Facebook Login for Business and Instagram.",
+                   "Go to App settings → Basic and copy the App ID here.")),
+    Setting("META_APP_SECRET", "meta", "Meta app secret", secret=True,
+            help="On the same page as the app ID",
+            link="https://developers.facebook.com/apps", link_label="Open your Meta apps",
+            steps=("In your app, go to App settings → Basic.",
+                   "Next to App secret, click Show, confirm your password, and copy it here.",
+                   "Keep it private: anyone with it can act as your app.")),
+    Setting("FACEBOOK_PAGE_TOKEN", "meta", "Facebook token", secret=True,
+            help="Lets Postcraft post to your Page and Instagram and read their results. "
+                 "Paste the token you generate; Postcraft turns it into a Page token that doesn't expire",
+            link="https://developers.facebook.com/tools/explorer", link_label="Open Graph API Explorer",
+            steps=("Before you start: your Instagram must be a professional account (Instagram → Settings → "
+                   "Account type and tools → Switch to professional account) and be linked to your Facebook Page "
+                   "(Page settings → Linked accounts → Instagram).",
+                   "Open Graph API Explorer with the button above. Under Meta App, choose your app.",
+                   "Under User or Page, choose User token.",
+                   f"Under Permissions, add all of these: {META_PERMISSIONS}.",
+                   "Click Generate Access Token and allow everything in the Facebook window, including your Page "
+                   "and Instagram account.",
+                   "Copy the token and paste it here. Save the app ID and secret first, so Postcraft can make it "
+                   "permanent.",
+                   "Click Test. It should name your Page.")),
+    Setting("FACEBOOK_PAGE_ID", "meta", "Facebook Page ID", optional=True,
+            help="Leave blank if you manage one Page: Postcraft finds it from your token",
+            steps=("Only needed if you manage more than one Page.",
+                   "Open your Page on Facebook, then About → Page transparency. The Page ID is listed there.")),
+    Setting("INSTAGRAM_BUSINESS_ID", "meta", "Instagram Business ID", optional=True,
+            help="Found automatically from your Facebook Page. Leave blank"),
     Setting("IMGBB_API_KEY", "meta", "ImgBB key", secret=True,
-            help="Hosts images so Instagram can fetch them"),
+            help="Free. Instagram can only post images from a web link, so Postcraft hosts them on ImgBB",
+            link="https://api.imgbb.com/", link_label="Get a free ImgBB key",
+            steps=("Open ImgBB with the button above and sign up or sign in.",
+                   "Click Get API key, then copy the key and paste it here.")),
 
     # Telegram (optional alerts)
-    Setting("TELEGRAM_BOT_TOKEN", "telegram", "Telegram bot token", secret=True),
-    Setting("TELEGRAM_CHAT_ID", "telegram", "Telegram chat ID",
-            help="Filled in automatically when you send /start to your bot"),
+    Setting("TELEGRAM_BOT_TOKEN", "telegram", "Telegram bot token", secret=True, optional=True,
+            help="Optional. Phone alerts with Approve and Reject buttons for when you're away from your computer",
+            link="https://t.me/BotFather", link_label="Open BotFather in Telegram",
+            steps=("Open BotFather in Telegram with the button above. It's Telegram's official bot for making bots.",
+                   "Send /newbot, then give your bot a name and a username ending in bot, e.g. yourbrand_postcraft_bot.",
+                   "BotFather replies with a token that looks like 123456789:ABC…. Copy it, paste it here, and save.",
+                   "Open your new bot in Telegram and send /start. Postcraft links to your chat automatically.")),
+    Setting("TELEGRAM_CHAT_ID", "telegram", "Telegram chat ID", optional=True,
+            help="Filled in automatically when you send /start to your bot. Leave blank"),
 
     # Engine
-    Setting("WATCH_FOLDER", "engine", "Also watch a folder on this computer",
-            help="Optional. Leave blank to use only the Bucket"),
-    Setting("PROJECT_BATCH_WINDOW_SECONDS", "engine", "Group designs dropped within (seconds)", "12", kind="int"),
-    Setting("PROJECT_GROUPING_LOOKBACK_MINUTES", "engine", "Look back for related designs (minutes)", "30", kind="int"),
+    Setting("WATCH_FOLDER", "engine", "Also watch a folder on this computer", optional=True,
+            help="Optional. Designs saved into this folder are picked up like Bucket uploads. "
+                 "Paste the full path, e.g. C:\\Users\\you\\Desktop\\Designs"),
+    Setting("PROJECT_BATCH_WINDOW_SECONDS", "engine", "Group designs dropped within (seconds)", "12", kind="int",
+            help="Designs added this close together are checked to see if they belong to one carousel"),
+    Setting("PROJECT_GROUPING_LOOKBACK_MINUTES", "engine", "Look back for related designs (minutes)", "30", kind="int",
+            help="A design added later can still join a project from this far back"),
 ]
 
 SCHEMA_BY_KEY = {s.key: s for s in SCHEMA}
@@ -256,6 +331,10 @@ def export_for_ui() -> list[dict]:
             "group": s.group,
             "label": s.label,
             "help": s.help,
+            "link": s.link,
+            "link_label": s.link_label,
+            "steps": list(s.steps),
+            "optional": s.optional,
             "kind": s.kind,
             "secret": s.secret,
             "is_set": bool(value),

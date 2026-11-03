@@ -327,7 +327,26 @@ def _handle_button(cb: dict, chat_id: int):
 #  STARTUP
 # ─────────────────────────────────────────────────────────────
 
+_start_lock = threading.Lock()
+_listening = False
+
+
 def start_bot(chat_id: int = None) -> int | None:
+    """Link to the chat (waits for /start the first time) and listen for buttons.
+    Safe to call again, e.g. when a token is saved in Settings: it only starts once."""
+    global _listening
+    if not _start_lock.acquire(blocking=False):
+        return get_chat_id()  # already starting, e.g. waiting for /start
+    try:
+        if _listening:
+            return get_chat_id()
+        return _start_bot(chat_id)
+    finally:
+        _start_lock.release()
+
+
+def _start_bot(chat_id: int = None) -> int | None:
+    global _listening
     token = _get_token()
     if not token:
         logger.warning("No TELEGRAM_BOT_TOKEN — notifications disabled")
@@ -340,6 +359,7 @@ def start_bot(chat_id: int = None) -> int | None:
         return None
     t = threading.Thread(target=handle_callbacks, args=(chat_id,), daemon=True)
     t.start()
+    _listening = True
     logger.info("Telegram bot running (chat authenticated)")
     return chat_id
 
