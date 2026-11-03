@@ -65,6 +65,7 @@ def _get_recent_media_performance(ig_id: str, token: str, limit: int = 12) -> li
         r.raise_for_status()
         media_list = r.json().get("data", [])
         results = []
+        refused = 0
         for m in media_list:
             mid = m["id"]
             try:
@@ -77,7 +78,12 @@ def _get_recent_media_performance(ig_id: str, token: str, limit: int = 12) -> li
                 metrics = {d["name"]: d["values"][0]["value"] for d in ir.json().get("data", [])}
             except Exception:
                 metrics = {}
-            ts = datetime.fromisoformat(m["timestamp"].replace("Z", "+00:00"))
+            if not metrics:
+                # No stats (usually a missing permission): don't count it as a post with zero reach
+                refused += 1
+                continue
+            # Local time, so the best hour matches the clock the schedule uses
+            ts = datetime.fromisoformat(m["timestamp"].replace("Z", "+00:00")).astimezone()
             results.append({
                 "id": mid,
                 "timestamp": ts,
@@ -86,6 +92,9 @@ def _get_recent_media_performance(ig_id: str, token: str, limit: int = 12) -> li
                 "reach": metrics.get("reach", 0),
                 "engagement": metrics.get("total_interactions", 0),
             })
+        if refused:
+            logger.warning("Instagram didn't share stats for %d of %d posts. Reconnect Facebook with the "
+                           "instagram_manage_insights permission.", refused, len(media_list))
         return results
     except Exception as e:
         logger.warning("recent media performance fetch failed: %s", e)

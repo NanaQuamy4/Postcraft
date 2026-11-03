@@ -697,12 +697,13 @@ def _mark_posted(project_id: int, platform: str, post_id: str):
             return
         column = allowed_platforms[platform]
         # Use pre-validated column name — no f-string injection possible
+        # The post ID is what lets Postcraft look the post up later for its results
         statements = {
-            "facebook":  "UPDATE projects SET posted_facebook = ?, status = 'posted' WHERE id = ?",
-            "instagram": "UPDATE projects SET posted_instagram = ?, status = 'posted' WHERE id = ?",
-            "tiktok":    "UPDATE projects SET posted_tiktok = ?, status = 'posted' WHERE id = ?",
+            "facebook":  "UPDATE projects SET posted_facebook = ?, posted_facebook_id = ?, status = 'posted' WHERE id = ?",
+            "instagram": "UPDATE projects SET posted_instagram = ?, posted_instagram_id = ?, status = 'posted' WHERE id = ?",
+            "tiktok":    "UPDATE projects SET posted_tiktok = ?, posted_tiktok_id = ?, status = 'posted' WHERE id = ?",
         }
-        cursor.execute(statements[platform], (posted_time, project_id))
+        cursor.execute(statements[platform], (posted_time, str(post_id), project_id))
         conn.commit()
         conn.close()
     except Exception as e:
